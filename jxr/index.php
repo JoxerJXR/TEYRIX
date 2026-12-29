@@ -6,7 +6,7 @@ session_start();
 <p class="admin-note">Первый запуск: создай отдельный пароль TEYRIX не короче 12 символов. Не используй пароль от SpaceWeb.</p>
 <form id="auth-form" class="admin-form"><h2 id="auth-title">Проверка доступа</h2><input id="admin-password" type="password" minlength="12" autocomplete="current-password" placeholder="Пароль администратора" required><button id="auth-submit" type="submit">Войти / создать доступ</button><p id="auth-status" class="admin-status" aria-live="polite"></p></form>
 <section id="workspace" class="admin-hidden">
-<div class="panel"><h2>Добавить программу в каталог</h2>
+<div class="panel"><h2>Добавить / обновить программу в каталоге</h2>
 <form id="program-form" class="admin-form">
 <input name="title" placeholder="Название программы (например, Photoshop)" required>
 <input name="slug" placeholder="Код: photoshop (латиница, без пробелов)" required>
