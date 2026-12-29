@@ -25,6 +25,16 @@ $usersFile = $dir . '/admin.json';
 $lessons = read_json_file($lessonsFile, array());
 $news = read_json_file($newsFile, array());
 $programs = read_json_file($programsFile, array());
+if (!is_file($programsFile)) {
+    $programs = array(
+        array('id'=>'base-photoshop','slug'=>'photoshop','title'=>'Adobe Photoshop','description'=>'Редактирование изображений, фотомонтаж, графический дизайн и цифровая живопись.','body'=>'Adobe Photoshop — профессиональный редактор растровой графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+        array('id'=>'base-cinema4d','slug'=>'cinema4d','title'=>'Cinema 4D','description'=>'3D-моделирование, материалы, освещение, анимация и визуализация.','body'=>'Cinema 4D — программа для трёхмерной графики и motion design. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+        array('id'=>'base-aftereffects','slug'=>'aftereffects','title'=>'Adobe After Effects','description'=>'Создание визуальных эффектов, анимации и motion graphics.','body'=>'Adobe After Effects — программа для композитинга и анимационной графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+        array('id'=>'base-premiere','slug'=>'premiere','title'=>'Adobe Premiere Pro','description'=>'Монтаж видео, работа со звуком, цветокоррекция и экспорт.','body'=>'Adobe Premiere Pro — профессиональная программа для видеомонтажа. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+        array('id'=>'base-blender','slug'=>'blender','title'=>'Blender','description'=>'Бесплатный пакет для 3D-моделирования, анимации и рендеринга.','body'=>'Blender — универсальный пакет для создания трёхмерной графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true)
+    );
+    save_json_file($programsFile, $programs);
+}
 $users = read_json_file($usersFile, array());
 $type = isset($_GET['type']) ? $_GET['type'] : '';
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
