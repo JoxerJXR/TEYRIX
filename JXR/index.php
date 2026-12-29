@@ -1,7 +1,40 @@
-<?php ?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0d"><title>Управление — TEYRIX.RU</title><link rel="stylesheet" href="/assets/site.css"><style>.admin{max-width:850px;margin:auto;padding:35px 20px;min-height:80vh}.admin h1{font:700 40px Oswald}.admin form{display:grid;gap:12px;background:#151619;border:1px solid #444;padding:22px;margin:18px 0}.admin input,.admin textarea,.admin select{width:100%;background:#090a0d;color:#fff;border:1px solid #555;padding:12px;font:14px Manrope}.admin textarea{min-height:150px}.admin button{background:#ed252d;color:#fff;border:0;padding:14px;font-weight:700;cursor:pointer}.hidden{display:none}.note{color:#aaa;font-size:13px;line-height:1.6}</style></head><body><header class="topbar"><a class="brand" href="/"><img src="/assets/teyrix-mark.svg" alt=""><span>TEYRIX<span class="red">.RU</span></span></a><a href="/">НА САЙТ ↗</a></header><main class="admin"><div class="hero-kicker">TEYRIX / CONTROL PANEL</div><h1>Управление платформой</h1><p class="note">При первом входе придумай пароль администратора длиной не менее 12 символов. Сохрани его в надёжном месте.</p><form id="auth"><h2 id="auth-title">Вход администратора</h2><input id="password" type="password" minlength="12" placeholder="Пароль администратора" required><button id="auth-button">Войти / создать доступ</button></form><section id="workspace" class="hidden"><h2>Добавить публикацию</h2><form id="publish"><select id="kind"><option value="lesson">Урок</option><option value="news">Новость</option></select><select id="program"><option value="photoshop">Photoshop</option><option value="cinema4d">Cinema 4D</option><option value="aftereffects">After Effects</option><option value="premiere">Premiere Pro</option><option value="blender">Blender</option></select><input id="title" placeholder="Заголовок" required><textarea id="body" placeholder="Текст урока или новости" required></textarea><input id="image" type="url" placeholder="Ссылка на изображение (необязательно)"><input id="youtube" type="url" placeholder="Ссылка на YouTube (необязательно)"><button>Опубликовать</button></form><p id="status" class="note"></p></section></main><script>
-const api='/api/v1/content.php';const auth=document.getElementById('auth');const ws=document.getElementById('workspace');let firstSetup=false;
-fetch(api+'?type=auth').then(r=>r.json()).then(d=>{if(d.authenticated){ws.classList.remove('hidden');auth.classList.add('hidden')}else{document.getElementById('auth-title').textContent='Вход / первичная настройка';}});
-auth.addEventListener('submit',async e=>{e.preventDefault();const password=document.getElementById('password').value;let r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',password})});let d=await r.json();if(!r.ok){r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'setup',password})});d=await r.json();}if(r.ok){auth.classList.add('hidden');ws.classList.remove('hidden')}else alert(d.error||'Ошибка входа');});
-document.getElementById('kind').addEventListener('change',e=>document.getElementById('program').style.display=e.target.value==='lesson'?'block':'none');
-document.getElementById('publish').addEventListener('submit',async e=>{e.preventDefault();const data={action:'create',kind:document.getElementById('kind').value,program:document.getElementById('program').value,title:document.getElementById('title').value,body:document.getElementById('body').value,image:document.getElementById('image').value,youtube:document.getElementById('youtube').value};const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();document.getElementById('status').textContent=r.ok?'Опубликовано!':(d.error||'Ошибка публикации');if(r.ok)e.target.reset();});
+<?php
+session_start();
+?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0d"><title>Администрирование — TEYRIX</title><link rel="stylesheet" href="/assets/site.css"></head><body>
+<header class="topbar"><a class="brand" href="/"><img class="brand-wordmark" src="https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/text_teyrix.png" alt="TEYRIX.RU"></a><a href="/">НА ГЛАВНУЮ ↗</a></header>
+<main class="admin-wrap"><div class="page-kicker">TEYRIX / CONTROL PANEL</div><h1>Панель администратора</h1>
+<p class="admin-note">Первый запуск: создай отдельный пароль TEYRIX не короче 12 символов. Не используй пароль от SpaceWeb.</p>
+<form id="auth-form" class="admin-form"><h2 id="auth-title">Проверка доступа</h2><input id="admin-password" type="password" minlength="12" autocomplete="current-password" placeholder="Пароль администратора" required><button id="auth-submit" type="submit">Войти / создать доступ</button><p id="auth-status" class="admin-status" aria-live="polite"></p></form>
+<section id="workspace" class="admin-hidden">
+<div class="panel"><h2>Добавить программу в каталог</h2>
+<form id="program-form" class="admin-form">
+<input name="title" placeholder="Название программы (например, Photoshop)" required>
+<input name="slug" placeholder="Код: photoshop (латиница, без пробелов)" required>
+<input name="image" type="url" placeholder="Ссылка на картинку программы">
+<textarea name="description" placeholder="Краткое описание для списка программ" required></textarea>
+<textarea name="body" placeholder="Полное описание программы"></textarea>
+<textarea name="screenshots" placeholder="Скриншоты: по одной прямой ссылке на строку"></textarea>
+<input name="file_url" type="text" placeholder="Файл на TEYRIX (путь, например /downloads/setup.exe)">
+<input name="external_url" type="url" placeholder="Ссылка на сторонний ресурс">
+<button type="submit">Сохранить программу</button><p class="admin-status" aria-live="polite"></p>
+</form></div>
+<div class="panel"><h2>Добавить урок или новость</h2>
+<form id="publish-form" class="admin-form">
+<select name="kind"><option value="lesson">Урок</option><option value="news">Новость</option></select>
+<select name="program"><option value="photoshop">Photoshop</option><option value="cinema4d">Cinema 4D</option><option value="aftereffects">After Effects</option><option value="premiere">Premiere Pro</option><option value="blender">Blender</option></select>
+<input name="title" placeholder="Заголовок" required><textarea name="body" placeholder="Текст публикации" required></textarea>
+<input name="image" type="url" placeholder="Ссылка на изображение"><input name="youtube" type="url" placeholder="Ссылка на YouTube">
+<button type="submit">Опубликовать</button><p class="admin-status" aria-live="polite"></p>
+</form></div><button id="logout" class="action-button" type="button">Выйти из панели</button>
+</section></main>
+<script>
+(function(){
+var api='/api/v1/content.php', form=document.getElementById('auth-form'), ws=document.getElementById('workspace'), status=document.getElementById('auth-status'), configured=false;
+function post(data){return fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Ошибка сервера');return d;});});}
+fetch(api+'?type=auth',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){configured=!!d.configured;if(d.authenticated){form.classList.add('admin-hidden');ws.classList.remove('admin-hidden');}else{document.getElementById('auth-title').textContent=configured?'Вход администратора':'Первичная настройка доступа';document.getElementById('admin-password').setAttribute('autocomplete',configured?'current-password':'new-password');}}).catch(function(){status.textContent='Не удалось связаться с сервером. Проверь PHP и адрес API.';});
+form.addEventListener('submit',function(e){e.preventDefault();status.textContent='Проверяем доступ…';var pass=document.getElementById('admin-password').value;post({action:configured?'login':'setup',password:pass}).then(function(){form.classList.add('admin-hidden');ws.classList.remove('admin-hidden');}).catch(function(err){status.textContent=err.message;});});
+function bind(formId,kind){var f=document.getElementById(formId);f.addEventListener('submit',function(e){e.preventDefault();var data={};new FormData(f).forEach(function(v,k){data[k]=v;});data.action='create';data.kind=kind||data.kind;var out=f.querySelector('.admin-status');out.textContent='Сохраняем…';post(data).then(function(){out.textContent='Сохранено и опубликовано.';f.reset();}).catch(function(err){out.textContent=err.message;});});}
+bind('program-form','program');bind('publish-form');
+document.getElementById('logout').addEventListener('click',function(){post({action:'logout'}).then(function(){location.reload();}).catch(function(e){alert(e.message);});});
+})();
 </script></body></html>
