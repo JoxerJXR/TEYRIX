@@ -1,44 +1,110 @@
 <?php
-declare(strict_types=1);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
-$dir=dirname(__DIR__,2).'/data';
-if(!is_dir($dir)){mkdir($dir,0750,true);}
-$lessonsFile=$dir.'/lessons.json';$newsFile=$dir.'/news.json';$usersFile=$dir.'/admin.json';
-function read_json(string $p,array $fallback=[]):array{if(!is_file($p))return $fallback;$v=json_decode((string)file_get_contents($p),true);return is_array($v)?$v:$fallback;}
-function save_json(string $p,array $v):bool{return file_put_contents($p,json_encode($v,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX)!==false;}
-function out(array $v,int $code=200):never{http_response_code($code);echo json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
-$lessons=read_json($lessonsFile);$news=read_json($newsFile);
-$type=$_GET['type']??'';
-if($_SERVER['REQUEST_METHOD']==='GET'){
- if($type==='summary'){$published=array_values(array_filter($news,fn($n)=>!empty($n['published'])));usort($published,fn($a,$b)=>strcmp($b['created_at']??'',$a['created_at']??''));out(['lesson_count'=>count(array_filter($lessons,fn($l)=>!empty($l['published']))),'latest_news'=>$published[0]??null]);}
- if($type==='lessons'){$program=$_GET['program']??'';$items=array_values(array_filter($lessons,fn($l)=>!empty($l['published'])&&(!$program||($l['program']??'')===$program)));out(['items'=>$items]);}
- if($type==='news'){$id=$_GET['id']??'';$items=array_values(array_filter($news,fn($n)=>!empty($n['published'])&&(!$id||($n['id']??'')===$id)));usort($items,fn($a,$b)=>strcmp($b['created_at']??'',$a['created_at']??''));out(['items'=>$items]);}
- if($type==='auth')out(['authenticated'=>!empty($_SESSION['teyrix_admin'])]);
- out(['error'=>'Unknown request'],404);
+$dir = dirname(__DIR__, 2) . '/data';
+if (!is_dir($dir)) { @mkdir($dir, 0750, true); }
+function read_json_file($path, $fallback) {
+    if (!is_file($path)) return $fallback;
+    $value = json_decode(file_get_contents($path), true);
+    return is_array($value) ? $value : $fallback;
 }
-if($_SERVER['REQUEST_METHOD']!=='POST')out(['error'=>'Method not allowed'],405);
-$input=json_decode((string)file_get_contents('php://input'),true)??[];$action=$input['action']??'';
-$users=read_json($usersFile);
-if($action==='setup'){
- if(!empty($users['password_hash']))out(['error'=>'Admin already configured'],409);
- $pass=(string)($input['password']??'');if(strlen($pass)<12)out(['error'=>'Пароль должен содержать минимум 12 символов'],422);
- save_json($usersFile,['password_hash'=>password_hash($pass,PASSWORD_DEFAULT)]);
- $_SESSION['teyrix_admin']=true;out(['success'=>true]);
+function save_json_file($path, $value) {
+    return file_put_contents($path, json_encode($value, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) !== false;
 }
-if($action==='login'){
- $pass=(string)($input['password']??'');if(empty($users['password_hash'])||!password_verify($pass,$users['password_hash']))out(['error'=>'Неверный пароль'],403);
- session_regenerate_id(true);$_SESSION['teyrix_admin']=true;out(['success'=>true]);
+function api_out($value, $status) {
+    http_response_code($status);
+    echo json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
 }
-if($action==='logout'){$_SESSION=[];session_destroy();out(['success'=>true]);}
-if(empty($_SESSION['teyrix_admin']))out(['error'=>'Требуется вход администратора'],401);
-if($action==='create'){
- $kind=$input['kind']??'';$title=trim((string)($input['title']??''));$body=trim((string)($input['body']??''));if(!in_array($kind,['lesson','news'],true)||$title===''||$body==='')out(['error'=>'Заполните заголовок и текст'],422);
- $id=bin2hex(random_bytes(6));$item=['id'=>$id,'title'=>$title,'body'=>$body,'excerpt'=>mb_substr(strip_tags($body),0,180),'created_at'=>gmdate('c'),'date'=>date('d.m.Y'),'published'=>true];
- if($kind==='lesson'){$item['program']=(string)($input['program']??'photoshop');$item['image']=(string)($input['image']??'');$item['youtube']=(string)($input['youtube']??'');$lessons[]=$item;save_json($lessonsFile,$lessons);}
- else{$item['image']=(string)($input['image']??'');$item['youtube']=(string)($input['youtube']??'');$news[]=$item;save_json($newsFile,$news);}
- out(['success'=>true,'item'=>$item]);
+$lessonsFile = $dir . '/lessons.json';
+$newsFile = $dir . '/news.json';
+$programsFile = $dir . '/programs.json';
+$usersFile = $dir . '/admin.json';
+$lessons = read_json_file($lessonsFile, array());
+$news = read_json_file($newsFile, array());
+$programs = read_json_file($programsFile, array());
+$users = read_json_file($usersFile, array());
+$type = isset($_GET['type']) ? $_GET['type'] : '';
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($type === 'auth') api_out(array('authenticated' => !empty($_SESSION['teyrix_admin']), 'configured' => !empty($users['password_hash'])), 200);
+    if ($type === 'summary') {
+        $publishedNews = array_values(array_filter($news, function($n) { return !empty($n['published']); }));
+        usort($publishedNews, function($a, $b) { return strcmp(isset($b['created_at']) ? $b['created_at'] : '', isset($a['created_at']) ? $a['created_at'] : ''); });
+        api_out(array('lesson_count' => count(array_filter($lessons, function($l) { return !empty($l['published']); })), 'latest_news' => count($publishedNews) ? $publishedNews[0] : null), 200);
+    }
+    if ($type === 'lessons') {
+        $slug = isset($_GET['program']) ? $_GET['program'] : '';
+        $items = array_values(array_filter($lessons, function($l) use ($slug) { return !empty($l['published']) && (!$slug || (isset($l['program']) ? $l['program'] : '') === $slug); }));
+        api_out(array('items' => $items), 200);
+    }
+    if ($type === 'news') {
+        $id = isset($_GET['id']) ? $_GET['id'] : '';
+        $items = array_values(array_filter($news, function($n) use ($id) { return !empty($n['published']) && (!$id || (isset($n['id']) ? $n['id'] : '') === $id); }));
+        usort($items, function($a, $b) { return strcmp(isset($b['created_at']) ? $b['created_at'] : '', isset($a['created_at']) ? $a['created_at'] : ''); });
+        api_out(array('items' => $items), 200);
+    }
+    if ($type === 'programs') {
+        $slug = isset($_GET['slug']) ? $_GET['slug'] : '';
+        $items = array_values(array_filter($programs, function($p) use ($slug) { return !empty($p['published']) && (!$slug || (isset($p['slug']) ? $p['slug'] : '') === $slug); }));
+        api_out(array('items' => $items), 200);
+    }
+    api_out(array('error' => 'Unknown request'), 404);
 }
-out(['error'=>'Unknown action'],400);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') api_out(array('error' => 'Method not allowed'), 405);
+$input = json_decode(file_get_contents('php://input'), true);
+if (!is_array($input)) $input = array();
+$action = isset($input['action']) ? $input['action'] : '';
+if ($action === 'setup') {
+    if (!empty($users['password_hash'])) api_out(array('error' => 'Доступ администратора уже создан. Войдите по своему паролю.'), 409);
+    $pass = isset($input['password']) ? (string)$input['password'] : '';
+    if (strlen($pass) < 12) api_out(array('error' => 'Пароль должен содержать минимум 12 символов.'), 422);
+    if (!save_json_file($usersFile, array('password_hash' => password_hash($pass, PASSWORD_DEFAULT)))) api_out(array('error' => 'Не удалось сохранить пароль. Проверьте права на папку data.'), 500);
+    session_regenerate_id(true);
+    $_SESSION['teyrix_admin'] = true;
+    api_out(array('success' => true), 200);
+}
+if ($action === 'login') {
+    $pass = isset($input['password']) ? (string)$input['password'] : '';
+    if (empty($users['password_hash']) || !password_verify($pass, $users['password_hash'])) api_out(array('error' => 'Неверный пароль администратора.'), 403);
+    session_regenerate_id(true);
+    $_SESSION['teyrix_admin'] = true;
+    api_out(array('success' => true), 200);
+}
+if ($action === 'logout') {
+    $_SESSION = array();
+    session_destroy();
+    api_out(array('success' => true), 200);
+}
+if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
+if ($action === 'create') {
+    $kind = isset($input['kind']) ? $input['kind'] : '';
+    $title = trim(isset($input['title']) ? (string)$input['title'] : '');
+    $body = trim(isset($input['body']) ? (string)$input['body'] : '');
+    if ($title === '') api_out(array('error' => 'Укажите название.'), 422);
+    $item = array('id' => bin2hex(random_bytes(6)), 'title' => $title, 'body' => $body, 'created_at' => gmdate('c'), 'date' => date('d.m.Y'), 'published' => true);
+    if ($kind === 'program') {
+        $slug = strtolower(trim(isset($input['slug']) ? $input['slug'] : ''));
+        if (!preg_match('/^[a-z0-9-]+$/', $slug)) api_out(array('error' => 'Код программы: только латинские буквы, цифры и дефис.'), 422);
+        foreach ($programs as $existing) if (isset($existing['slug']) && $existing['slug'] === $slug) api_out(array('error' => 'Программа с таким кодом уже существует.'), 409);
+        $item = array_merge($item, array('slug' => $slug, 'description' => isset($input['description']) ? trim($input['description']) : '', 'screenshots' => isset($input['screenshots']) ? trim($input['screenshots']) : '', 'file_url' => isset($input['file_url']) ? trim($input['file_url']) : '', 'external_url' => isset($input['external_url']) ? trim($input['external_url']) : '', 'image' => isset($input['image']) ? trim($input['image']) : ''));
+        $programs[] = $item;
+        if (!save_json_file($programsFile, $programs)) api_out(array('error' => 'Не удалось сохранить программу. Проверьте права на data.'), 500);
+    } elseif ($kind === 'lesson' || $kind === 'news') {
+        if ($body === '') api_out(array('error' => 'Заполните текст публикации.'), 422);
+        $item['excerpt'] = function_exists('mb_substr') ? mb_substr(strip_tags($body), 0, 180, 'UTF-8') : substr(strip_tags($body), 0, 180);
+        $item['image'] = isset($input['image']) ? trim($input['image']) : '';
+        $item['youtube'] = isset($input['youtube']) ? trim($input['youtube']) : '';
+        if ($kind === 'lesson') {
+            $item['program'] = isset($input['program']) ? $input['program'] : 'photoshop';
+            $lessons[] = $item;
+            if (!save_json_file($lessonsFile, $lessons)) api_out(array('error' => 'Не удалось сохранить урок.'), 500);
+        } else {
+            $news[] = $item;
+            if (!save_json_file($newsFile, $news)) api_out(array('error' => 'Не удалось сохранить новость.'), 500);
+        }
+    } else api_out(array('error' => 'Неизвестный тип публикации.'), 422);
+    api_out(array('success' => true, 'item' => $item), 200);
+}
+api_out(array('error' => 'Unknown action'), 400);
