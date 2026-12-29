@@ -39,6 +39,10 @@ $users = read_json_file($usersFile, array());
 $type = isset($_GET['type']) ? $_GET['type'] : '';
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($type === 'auth') api_out(array('authenticated' => !empty($_SESSION['teyrix_admin']), 'configured' => !empty($users['password_hash'])), 200);
+    if ($type === 'manage') {
+        if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
+        api_out(array('programs' => $programs, 'lessons' => $lessons, 'news' => $news), 200);
+    }
     if ($type === 'summary') {
         $publishedNews = array_values(array_filter($news, function($n) { return !empty($n['published']); }));
         usort($publishedNews, function($a, $b) { return strcmp(isset($b['created_at']) ? $b['created_at'] : '', isset($a['created_at']) ? $a['created_at'] : ''); });
@@ -88,6 +92,46 @@ if ($action === 'logout') {
     api_out(array('success' => true), 200);
 }
 if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
+if ($action === 'delete' || $action === 'update') {
+    $kind = isset($input['kind']) ? $input['kind'] : '';
+    $id = isset($input['id']) ? (string)$input['id'] : '';
+    $map = array('program' => array(&$programs, $programsFile), 'lesson' => array(&$lessons, $lessonsFile), 'news' => array(&$news, $newsFile));
+    if (!isset($map[$kind]) || $id === '') api_out(array('error' => 'Неизвестный материал.'), 422);
+    $items =& $map[$kind][0];
+    $found = false;
+    foreach ($items as $index => $existing) {
+        if (isset($existing['id']) && (string)$existing['id'] === $id) {
+            $found = true;
+            if ($action === 'delete') {
+                array_splice($items, $index, 1);
+            } else {
+                $title = trim(isset($input['title']) ? (string)$input['title'] : '');
+                if ($title === '') api_out(array('error' => 'Укажите название.'), 422);
+                $items[$index]['title'] = $title;
+                $items[$index]['body'] = trim(isset($input['body']) ? (string)$input['body'] : '');
+                $items[$index]['image'] = trim(isset($input['image']) ? (string)$input['image'] : '');
+                if ($kind === 'program') {
+                    $slug = strtolower(trim(isset($input['slug']) ? (string)$input['slug'] : ''));
+                    if (!preg_match('/^[a-z0-9-]+$/', $slug)) api_out(array('error' => 'Некорректный код программы.'), 422);
+                    foreach ($items as $otherIndex => $other) if ($otherIndex !== $index && isset($other['slug']) && $other['slug'] === $slug) api_out(array('error' => 'Такой код уже используется.'), 409);
+                    $items[$index]['slug'] = $slug;
+                    $items[$index]['description'] = trim(isset($input['description']) ? (string)$input['description'] : '');
+                    $items[$index]['screenshots'] = trim(isset($input['screenshots']) ? (string)$input['screenshots'] : '');
+                    $items[$index]['file_url'] = trim(isset($input['file_url']) ? (string)$input['file_url'] : '');
+                    $items[$index]['external_url'] = trim(isset($input['external_url']) ? (string)$input['external_url'] : '');
+                } else {
+                    $items[$index]['youtube'] = trim(isset($input['youtube']) ? (string)$input['youtube'] : '');
+                    if ($kind === 'lesson') $items[$index]['program'] = isset($input['program']) ? (string)$input['program'] : 'photoshop';
+                    $items[$index]['excerpt'] = function_exists('mb_substr') ? mb_substr(strip_tags($items[$index]['body']), 0, 180, 'UTF-8') : substr(strip_tags($items[$index]['body']), 0, 180);
+                }
+            }
+            break;
+        }
+    }
+    if (!$found) api_out(array('error' => 'Материал не найден.'), 404);
+    if (!save_json_file($map[$kind][1], $items)) api_out(array('error' => 'Не удалось сохранить изменения. Проверьте права на папку data.'), 500);
+    api_out(array('success' => true), 200);
+}
 if ($action === 'create') {
     $kind = isset($input['kind']) ? $input['kind'] : '';
     $title = trim(isset($input['title']) ? (string)$input['title'] : '');
@@ -97,17 +141,9 @@ if ($action === 'create') {
     if ($kind === 'program') {
         $slug = strtolower(trim(isset($input['slug']) ? $input['slug'] : ''));
         if (!preg_match('/^[a-z0-9-]+$/', $slug)) api_out(array('error' => 'Код программы: только латинские буквы, цифры и дефис.'), 422);
+        foreach ($programs as $existing) if (isset($existing['slug']) && $existing['slug'] === $slug) api_out(array('error' => 'Программа с таким кодом уже существует. Используй редактирование для обновления.'), 409);
         $item = array_merge($item, array('slug' => $slug, 'description' => isset($input['description']) ? trim($input['description']) : '', 'screenshots' => isset($input['screenshots']) ? trim($input['screenshots']) : '', 'file_url' => isset($input['file_url']) ? trim($input['file_url']) : '', 'external_url' => isset($input['external_url']) ? trim($input['external_url']) : '', 'image' => isset($input['image']) ? trim($input['image']) : ''));
-        $found = false;
-        foreach ($programs as $programIndex => $existing) {
-            if (isset($existing['slug']) && $existing['slug'] === $slug) {
-                $item['id'] = isset($existing['id']) ? $existing['id'] : $item['id'];
-                $programs[$programIndex] = $item;
-                $found = true;
-                break;
-            }
-        }
-        if (!$found) $programs[] = $item;
+        $programs[] = $item;
         if (!save_json_file($programsFile, $programs)) api_out(array('error' => 'Не удалось сохранить программу. Проверьте права на data.'), 500);
     } elseif ($kind === 'lesson' || $kind === 'news') {
         if ($body === '') api_out(array('error' => 'Заполните текст публикации.'), 422);
