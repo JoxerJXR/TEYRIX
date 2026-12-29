@@ -97,9 +97,17 @@ if ($action === 'create') {
     if ($kind === 'program') {
         $slug = strtolower(trim(isset($input['slug']) ? $input['slug'] : ''));
         if (!preg_match('/^[a-z0-9-]+$/', $slug)) api_out(array('error' => 'Код программы: только латинские буквы, цифры и дефис.'), 422);
-        foreach ($programs as $existing) if (isset($existing['slug']) && $existing['slug'] === $slug) api_out(array('error' => 'Программа с таким кодом уже существует.'), 409);
         $item = array_merge($item, array('slug' => $slug, 'description' => isset($input['description']) ? trim($input['description']) : '', 'screenshots' => isset($input['screenshots']) ? trim($input['screenshots']) : '', 'file_url' => isset($input['file_url']) ? trim($input['file_url']) : '', 'external_url' => isset($input['external_url']) ? trim($input['external_url']) : '', 'image' => isset($input['image']) ? trim($input['image']) : ''));
-        $programs[] = $item;
+        $found = false;
+        foreach ($programs as $programIndex => $existing) {
+            if (isset($existing['slug']) && $existing['slug'] === $slug) {
+                $item['id'] = isset($existing['id']) ? $existing['id'] : $item['id'];
+                $programs[$programIndex] = $item;
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) $programs[] = $item;
         if (!save_json_file($programsFile, $programs)) api_out(array('error' => 'Не удалось сохранить программу. Проверьте права на data.'), 500);
     } elseif ($kind === 'lesson' || $kind === 'news') {
         if ($body === '') api_out(array('error' => 'Заполните текст публикации.'), 422);
