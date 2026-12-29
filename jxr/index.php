@@ -9,9 +9,9 @@ session_start();
 <section class="admin-editor panel"><h2 id="editor-title">Добавить программу</h2><form id="editor-form" class="admin-form">
 <input type="hidden" name="id"><input type="hidden" name="kind" value="program">
 <div id="program-fields"><input name="slug" placeholder="Код программы: photoshop" required><input name="description" placeholder="Краткое описание"><textarea name="screenshots" placeholder="Скриншоты: прямые ссылки, каждая с новой строки"></textarea><input name="file_url" placeholder="Файл на TEYRIX, например /downloads/setup.exe"><input name="external_url" type="url" placeholder="Ссылка на сторонний ресурс"></div>
-<div id="lesson-fields" class="admin-hidden"><select name="program"><option value="photoshop">Photoshop</option><option value="cinema4d">Cinema 4D</option><option value="aftereffects">After Effects</option><option value="premiere">Premiere Pro</option><option value="blender">Blender</option></select><input name="youtube" type="url" placeholder="Ссылка на YouTube"></div>
-<div id="news-fields" class="admin-hidden"><input name="youtube" type="url" placeholder="Ссылка на YouTube"></div>
-<input name="title" placeholder="Название / заголовок" required><input name="image" placeholder="Ссылка на изображение или путь /assets/..."><textarea name="body" placeholder="Полное описание или текст публикации"></textarea>
+<div id="lesson-fields" class="admin-hidden"><select name="program"><option value="photoshop">Photoshop</option><option value="cinema4d">Cinema 4D</option><option value="aftereffects">After Effects</option><option value="premiere">Premiere Pro</option><option value="blender">Blender</option></select></div>
+<div id="news-fields" class="admin-hidden"></div>
+<input name="youtube" type="url" placeholder="Ссылка на YouTube (для урока или новости)"><input name="title" placeholder="Название / заголовок" required><input name="image" placeholder="Ссылка на изображение или путь /assets/..."><textarea name="body" placeholder="Полное описание или текст публикации"></textarea>
 <button type="submit" id="save-button">Сохранить</button><button type="button" id="cancel-edit" class="secondary-button">Отмена редактирования</button><p id="editor-status" class="admin-status" aria-live="polite"></p></form></section>
 <section class="panel"><h2>Созданные материалы</h2><p class="admin-note">Нажми «Редактировать» или «Удалить» рядом с нужной записью.</p><div id="items-list">Загружаем материалы…</div></section>
 <button id="logout" class="action-button" type="button">Выйти из панели</button></section></main>
