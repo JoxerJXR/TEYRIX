@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS portfolio_items (
 CREATE TABLE IF NOT EXISTS certificates (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, public_id CHAR(32) NOT NULL UNIQUE,
  user_id VARCHAR(48) NOT NULL, lesson_id VARCHAR(100) NOT NULL, lesson_title VARCHAR(255) NOT NULL,
- recipient_name VARCHAR(120) NOT NULL, issued_at DATETIME NOT NULL, revoked_at DATETIME NULL,
+ recipient_name VARCHAR(120) NOT NULL, issued_at DATETIME NOT NULL, revoked_at DATETIME NULL, issued_by_admin TINYINT(1) NOT NULL DEFAULT 0,
  UNIQUE KEY uq_user_lesson_cert(user_id,lesson_id),
  INDEX idx_cert_issued(issued_at),
  CONSTRAINT fk_cert_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
