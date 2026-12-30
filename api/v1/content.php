@@ -37,8 +37,29 @@ if(empty($_SESSION['teyrix_admin']))api_out(array('error'=>'Требуется �
 $kind=isset($input['kind'])?$input['kind']:'';if(!isset($types[$kind]))api_out(array('error'=>'Неизвестный раздел.'),422);
 $id=isset($input['id'])?(string)$input['id']:'';
 if($action==='delete'||$action==='update'){
- $found=false;foreach($items[$kind] as $i=>$old)if(isset($old['id'])&&(string)$old['id']===$id){$found=true;if($action==='delete'){array_splice($items[$kind],$i,1);}else{$title=trim(isset($input['title'])?(string)$input['title']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);$items[$kind][$i]['title']=$title;$items[$kind][$i]['body']=trim(isset($input['body'])?(string)$input['body']:'');$items[$kind][$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');if($kind==='program'){$slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));if(!preg_match('/^[a-z0-9-]+$/',$slug))api_out(array('error'=>'Некорректный код программы.'),422);foreach($items[$kind] as $j=>$other)if($j!==$i&&isset($other['slug'])&&$other['slug']===$slug)api_out(array('error'=>'Такой код уже используется.'),409);$items[$kind][$i]['slug']=$slug;}if($kind==='lesson')$items[$kind][$i]['program']=isset($input['program'])?(string)$input['program']:'photoshop';if($kind==='lesson')$items[$kind][$i]['quiz']=trim(isset($input['quiz'])?(string)$input['quiz']:'');if($kind==='program')foreach(array('description','screenshots','file_url','external_url') as $field)$items[$kind][$i][$field]=trim(isset($input[$field])?(string)$input[$field]:'');if($kind==='course')$items[$kind][$i]['description']=trim(isset($input['description'])?(string)$input['description']:'');if($kind==='download'){$items[$kind][$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');}if($kind==='game')$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');if(in_array($kind,array('lesson','news'),true))$items[$kind][$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');if(in_array($kind,array('lesson','news','course'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);}}break;}
- if(!$found)api_out(array('error'=>'Материал не найден.'),404);if(!save_json_file($files[$kind],$items[$kind]))api_out(array('error'=>'Не удалось сохранить изменения. Проверьте права на папку data.'),500);api_out(array('success'=>true));
+ $found=false;
+ foreach($items[$kind] as $i=>$old){
+  if(isset($old['id'])&&(string)$old['id']===$id){
+   $found=true;
+   if($action==='delete'){array_splice($items[$kind],$i,1);}
+   else{
+    $title=trim(isset($input['title'])?(string)$input['title']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
+    $items[$kind][$i]['title']=$title;$items[$kind][$i]['body']=trim(isset($input['body'])?(string)$input['body']:'');$items[$kind][$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');
+    if($kind==='program'){$slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));if(!preg_match('/^[a-z0-9-]+$/',$slug))api_out(array('error'=>'Некорректный код программы.'),422);foreach($items[$kind] as $j=>$other)if($j!==$i&&isset($other['slug'])&&$other['slug']===$slug)api_out(array('error'=>'Такой код уже используется.'),409);$items[$kind][$i]['slug']=$slug;}
+    if($kind==='lesson'){$items[$kind][$i]['program']=isset($input['program'])?(string)$input['program']:'photoshop';$quiz=trim(isset($input['quiz'])?(string)$input['quiz']:'');if($quiz!==''&&!is_array(json_decode($quiz,true)))api_out(array('error'=>'Тест должен быть корректным JSON-массивом.'),422);$items[$kind][$i]['quiz']=$quiz;}
+    if($kind==='program')foreach(array('description','screenshots','file_url','external_url') as $field)$items[$kind][$i][$field]=trim(isset($input[$field])?(string)$input[$field]:'');
+    if($kind==='course')$items[$kind][$i]['description']=trim(isset($input['description'])?(string)$input['description']:'');
+    if($kind==='download'){$items[$kind][$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');}
+    if($kind==='game')$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
+    if(in_array($kind,array('lesson','news'),true))$items[$kind][$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
+    if(in_array($kind,array('lesson','news','course'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
+   }
+   break;
+  }
+ }
+ if(!$found)api_out(array('error'=>'Материал не найден.'),404);
+ if(!save_json_file($files[$kind],$items[$kind]))api_out(array('error'=>'Не удалось сохранить изменения. Проверьте права на папку data.'),500);
+ api_out(array('success'=>true));
 }
 if($action==='create'){
  $title=trim(isset($input['title'])?(string)$input['title']:'');$body=trim(isset($input['body'])?(string)$input['body']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
