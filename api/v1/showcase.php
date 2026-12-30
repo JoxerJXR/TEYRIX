@@ -42,7 +42,7 @@ if($action==='like'){
   if((isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'])||(isset($w['owner_session'])&&$w['owner_session']===$visitor))sc_out(array('error'=>'Нельзя поставить лайк собственной работе.'),403);
   if(!isset($w['likes']))$w['likes']=array();
   if(!in_array($visitor,$w['likes'],true)){$w['likes'][]=$visitor;$lessonId=$w['lesson_id'];if(!isset($data['weekly'][$lessonId]))$data['weekly'][$lessonId]=array('week'=>date('o-\\WW'),'likes'=>array(),'comments'=>array(),'leaders'=>null);if(!isset($data['weekly'][$lessonId]['likes'][$id]))$data['weekly'][$lessonId]['likes'][$id]=0;$data['weekly'][$lessonId]['likes'][$id]++;}
-  else{$w['likes']=array_values(array_diff($w['likes'],array($visitor)));}
+  else{$w['likes']=array_values(array_diff($w['likes'],array($visitor)));$lessonId=$w['lesson_id'];if(isset($data['weekly'][$lessonId]['likes'][$id])){$data['weekly'][$lessonId]['likes'][$id]--;if($data['weekly'][$lessonId]['likes'][$id]<=0)unset($data['weekly'][$lessonId]['likes'][$id]);}}
   $ok=sc_save($file,$data);$result=array('liked'=>in_array($visitor,$w['likes'],true),'count'=>count($w['likes']));unset($w);if(!$ok)sc_out(array('error'=>'Не удалось сохранить лайк.'),500);sc_out($result);
  }unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
 }
