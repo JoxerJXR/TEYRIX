@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/security.php';teyrix_security_bootstrap();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();require_once __DIR__.'/db.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $dir=dirname(__DIR__,2).'/data';
@@ -25,7 +25,7 @@ if($action==='register'){if(!teyrix_rate_allow('register-'.hash('sha256',isset($
  if(strlen($password)<8)ua_out(array('error'=>'Пароль должен содержать минимум 8 символов.'),422);
  foreach($users as $u)if(strtolower($u['username'])===strtolower($username)||strtolower($u['email'])===$email)ua_out(array('error'=>'Такой логин или почта уже зарегистрированы.'),409);
  $u=array('id'=>bin2hex(random_bytes(12)),'username'=>$username,'email'=>$email,'password_hash'=>password_hash($password,PASSWORD_DEFAULT),'role'=>'user','display_name'=>$username,'bio'=>'','website'=>'','avatar'=>'','created_at'=>date('c'));
- $users[]=$u;if(!ua_save($file,$users))ua_out(array('error'=>'Не удалось сохранить аккаунт. Проверьте права на папку data.'),500);
+ $pdo=teyrix_db();if($pdo){try{$q=$pdo->prepare('INSERT INTO users(id,username,email,password_hash,role,display_name,bio,website,avatar,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)');$q->execute(array($u['id'],$u['username'],$u['email'],$u['password_hash'],$u['role'],$u['display_name'],'','','',date('Y-m-d H:i:s')));$q=$pdo->prepare('INSERT INTO user_stats(user_id,xp,level,updated_at) VALUES(?,0,1,NOW())');$q->execute(array($u['id']));}catch(Exception $e){error_log('TEYRIX registration MySQL: '.$e->getMessage());ua_out(array('error'=>'Не удалось создать профиль в базе данных. Проверьте миграцию и повторите попытку.'),500);}}$users[]=$u;if(!ua_save($file,$users)){if($pdo){$q=$pdo->prepare('DELETE FROM users WHERE id=?');$q->execute(array($u['id']));}ua_out(array('error'=>'Не удалось сохранить аккаунт. Проверьте права на папку data.'),500);}
  session_regenerate_id(true);$_SESSION['teyrix_user']=ua_public($u);ua_out(array('success'=>true,'user'=>$_SESSION['teyrix_user']));
 }
 if($action==='login'){if(!teyrix_rate_allow('user-login-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),8,900))ua_out(array('error'=>'Слишком много попыток входа. Попробуйте через 15 минут.'),429);
@@ -40,7 +40,7 @@ if($action==='update_profile'){
  if($website!==''&&!preg_match('~^https://~i',$website))ua_out(array('error'=>'Ссылка на сайт должна начинаться с https://.'),422);
  if($avatar!==''&&!preg_match('~^/uploads/[a-zA-Z0-9._-]+$~',$avatar))ua_out(array('error'=>'Недопустимый путь к аватару.'),422);
  $found=false;foreach($users as &$u)if($u['id']===$uid){$u['display_name']=$display;$u['bio']=$bio;$u['website']=$website;$u['avatar']=$avatar;$u['updated_at']=date('c');$found=true;$_SESSION['teyrix_user']=ua_public($u,true);break;}unset($u);
- if(!$found)ua_out(array('error'=>'Аккаунт не найден.'),404);if(!ua_save($file,$users))ua_out(array('error'=>'Не удалось сохранить профиль.'),500);ua_out(array('success'=>true,'user'=>$_SESSION['teyrix_user']));
+ if(!$found)ua_out(array('error'=>'Аккаунт не найден.'),404);if(!ua_save($file,$users))ua_out(array('error'=>'Не удалось сохранить профиль.'),500);$pdo=teyrix_db();if($pdo){$q=$pdo->prepare('UPDATE users SET display_name=?,bio=?,website=?,avatar=?,updated_at=NOW() WHERE id=?');$q->execute(array($display,$bio,$website,$avatar,$uid));}ua_out(array('success'=>true,'user'=>$_SESSION['teyrix_user']));
 }
 if($action==='logout'){unset($_SESSION['teyrix_user']);session_regenerate_id(true);ua_out(array('success'=>true));}
 ua_out(array('error'=>'Неизвестное действие.'),400);
