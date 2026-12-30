@@ -22,10 +22,10 @@ function teyrix_db_award($pdo,$uid,$key,$xp,$ref){
 }
 
 function teyrix_db_check_achievements($pdo,$uid){
- $q=$pdo->prepare("SELECT COUNT(*) FROM xp_events WHERE user_id=? AND event_key='lesson_complete'");$q->execute(array($uid));$lessons=(int)$q->fetchColumn();
+ $q=$pdo->prepare("SELECT COUNT(*) FROM xp_events WHERE user_id=? AND event_key='lesson_complete'");$q->execute(array($uid));$lessons=(int)$q->fetchColumn();$q=$pdo->prepare("SELECT COUNT(*) FROM xp_events WHERE user_id=? AND event_key='showcase_work'");$q->execute(array($uid));$works=(int)$q->fetchColumn();$q=$pdo->prepare("SELECT COUNT(*) FROM xp_events WHERE user_id=? AND event_key='showcase_comment'");$q->execute(array($uid));$comments=(int)$q->fetchColumn();
  $q=$pdo->prepare("SELECT level FROM user_stats WHERE user_id=?");$q->execute(array($uid));$level=(int)$q->fetchColumn();
  $q=$pdo->prepare("SELECT id,rule_key,threshold,xp_reward,title FROM achievements WHERE active=1");$q->execute();$all=$q->fetchAll();
- foreach($all as $a){$value=$a['rule_key']==='lessons'?$lessons:($a['rule_key']==='level'?$level:0);if($value<(int)$a['threshold'])continue;
+ foreach($all as $a){$value=$a['rule_key']==='lessons'?$lessons:($a['rule_key']==='works'?$works:($a['rule_key']==='comments'?$comments:($a['rule_key']==='level'?$level:0)));if($value<(int)$a['threshold'])continue;
   $q=$pdo->prepare("INSERT IGNORE INTO user_achievements(user_id,achievement_id,earned_at) VALUES(?,?,NOW())");$q->execute(array($uid,$a['id']));
   if($q->rowCount()){if((int)$a['xp_reward']>0)teyrix_db_award($pdo,$uid,'achievement_reward',(int)$a['xp_reward'],$a['id']);$n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($uid,'achievement','Новое достижение: '.$a['title'],'Вы открыли новое достижение TEYRIX.','/profile.php'));}
  }
