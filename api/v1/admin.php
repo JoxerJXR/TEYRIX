@@ -1,5 +1,5 @@
 <?php
-session_start();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 if(empty($_SESSION['teyrix_admin'])){http_response_code(401);echo json_encode(array('error'=>'Требуется вход администратора.'));exit;}
 $dir=dirname(__DIR__,2).'/data';if(!is_dir($dir))@mkdir($dir,0750,true);
 function ad_read($f,$d=array()){$v=is_file($f)?json_decode(file_get_contents($f),true):$d;return is_array($v)?$v:$d;}

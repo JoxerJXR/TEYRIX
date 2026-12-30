@@ -1,5 +1,5 @@
 <?php
-session_start();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 if(empty($_SESSION['teyrix_admin'])){http_response_code(401);echo json_encode(array('error'=>'Загружать файлы для Downloads может только администратор.'));exit;}
 function uf_out($d,$s=200){http_response_code($s);echo json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 if($_SERVER['REQUEST_METHOD']!=='POST')uf_out(array('error'=>'Метод не поддерживается.'),405);

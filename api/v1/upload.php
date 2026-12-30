@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 function upload_out($data,$status=200){http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
