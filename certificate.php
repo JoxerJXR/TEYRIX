@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__.'/api/v1/security.php';teyrix_security_bootstrap();
 if(empty($_SESSION['teyrix_user']['id'])){header('Location: /profile.php');exit;}
 $id=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
 $dir=__DIR__.'/data';$lessons=is_file($dir.'/lessons.json')?json_decode(file_get_contents($dir.'/lessons.json'),true):array();$progress=is_file($dir.'/progress.json')?json_decode(file_get_contents($dir.'/progress.json'),true):array();
