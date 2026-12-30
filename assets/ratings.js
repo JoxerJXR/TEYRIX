@@ -1,0 +1,7 @@
+(function(){
+function mount(root){var kind=root.getAttribute('data-rating-kind'),id=root.getAttribute('data-rating-id');if(!kind||!id)return;var api='/api/v1/rating.php?kind='+encodeURIComponent(kind)+'&id='+encodeURIComponent(id);
+function draw(d){root.innerHTML='<span class="rating-caption">Оценка пользователей: <b>'+d.average+'/10</b> · '+d.count+'</span><div class="rating-icons" role="group" aria-label="Оцените от 1 до 10">'+Array.from({length:10},function(_,i){return '<button type="button" aria-label="Оценка '+(i+1)+' из 10" data-score="'+(i+1)+'" class="'+(i<Math.round(d.average)?'lit':'')+'">♟</button>';}).join('')+'</div><small>'+(d.mine?'Ваша оценка: '+d.mine+'/10':'Выберите оценку')+'</small>';
+root.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){fetch('/api/v1/rating.php?kind='+encodeURIComponent(kind)+'&id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:Number(b.dataset.score)})}).then(function(r){return r.json();}).then(draw);});});}
+fetch(api).then(function(r){return r.json();}).then(draw).catch(function(){root.textContent='Оценки временно недоступны.';});}
+document.querySelectorAll('[data-rating-kind][data-rating-id]').forEach(mount);
+})();
