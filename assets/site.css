@@ -169,3 +169,7 @@ img,video,iframe{max-width:100%}.internal-layout{min-width:0}.internal-layout>ma
 .practice-admin-card>div:first-child{min-width:0;flex:1}
 .practice-admin-card>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:700px){.practice-admin-card{display:flex;flex-direction:column}.practice-admin-card>div:last-child{width:100%}.practice-admin-card button{width:100%}.practice-submit{padding:12px}}
+
+/* Header account action */
+.site-auth-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:10px 15px;border:1px solid #ed252d;background:#ed252d;color:#fff!important;font:600 11px Oswald,sans-serif;letter-spacing:1.2px;white-space:nowrap;transition:.2s}.site-auth-action:hover{background:#a9151d;border-color:#ff4b52}
+@media(max-width:700px){.site-auth-action{padding:8px 10px;font-size:10px}}
