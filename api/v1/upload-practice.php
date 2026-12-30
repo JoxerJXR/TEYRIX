@@ -2,7 +2,7 @@
 require_once __DIR__.'/security.php';teyrix_security_bootstrap();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 function pu_out($d,$s=200){http_response_code($s);echo json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 if($_SERVER['REQUEST_METHOD']!=='POST')pu_out(array('error'=>'Метод не поддерживается.'),405);
-if(empty($_SESSION['teyrix_user']['id']))pu_out(array('error'=>'Войдите в аккаунт.'),401);
+if(empty($_SESSION['teyrix_user']['id']))pu_out(array('error'=>'Войдите в аккаунт.'),401);if(!teyrix_rate_allow('practice-upload:'.$_SESSION['teyrix_user']['id'],20,3600))pu_out(array('error'=>'Лимит загрузок на сегодня исчерпан. Попробуйте позже.'),429);
 if(empty($_FILES['file']))pu_out(array('error'=>'Выберите файл.'),422);
 $f=$_FILES['file'];if($f['error']!==UPLOAD_ERR_OK)pu_out(array('error'=>'Ошибка загрузки файла.'),422);
 if($f['size']>25*1024*1024)pu_out(array('error'=>'Максимальный размер одного файла — 25 МБ.'),413);
