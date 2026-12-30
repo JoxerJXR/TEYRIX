@@ -48,8 +48,8 @@ try{
   if($ext==='gz'||$ext==='tgz'){
    $gz=@gzopen($tmp,'rb');if(!$gz)throw new Exception('Не удалось прочитать GZ/TGZ архив.');$source=$out.'.tar';$target=fopen($source,'wb');while(!gzeof($gz)){ $chunk=gzread($gz,1048576);if($chunk===false)break;fwrite($target,$chunk);}gzclose($gz);fclose($target);
   }
-  $gzOut=$out.'.tar.gz';$input=fopen($source,'rb');$gz=gzopen($gzOut,'wb'.$level);if(!$input||!$gz)throw new Exception('Не удалось создать сжатый TAR.GZ файл.');while(!feof($input)){$chunk=fread($input,1048576);if($chunk===false||$chunk==='')break;gzwrite($gz,$chunk);}fclose($input);gzclose($gz);if(!is_file($gzOut)||filesize($gzOut)===0)throw new Exception('Не удалось сжать архив.');$out=$gzOut;$resultExt='tar.gz';$message='Архив сжат в TAR.GZ, уровень '.$level.'/9.';
- }else{throw new Exception('Формат не поддерживается. Доступны PDF, ZIP, TAR, GZ и TGZ.');}
+  $gzOut=$out.'.tar.gz';$input=fopen($source,'rb');$gz=gzopen($gzOut,'wb'.$level);if(!$input||!$gz)throw new Exception('Не удалось создать сжатый TAR.GZ файл.');while(!feof($input)){$chunk=fread($input,1048576);if($chunk===false||$chunk==='')break;gzwrite($gz,$chunk);}fclose($input);gzclose($gz);if(!is_file($gzOut)||filesize($gzOut)===0)throw new Exception('Не удалось сжать архив.');$out=$gzOut;$resultExt=($ext==='gz'?'gz':'tar.gz');$message='Архив сжат, уровень '.$level.'/9.';
+ }else{throw new Exception('Формат не поддерживается. Доступны PDF, ZIP, RAR, 7Z, TAR, GZ и TGZ.');}
 }catch(Exception $e){@unlink($tmp);@unlink($out);cp_out(array('error'=>$e->getMessage()),422);}
 $dir=dirname(__DIR__,2).'/uploads/compressed';if(!is_dir($dir)&&!@mkdir($dir,0755,true)){@unlink($tmp);@unlink($out);cp_out(array('error'=>'Не удалось создать папку uploads/compressed. Проверь права записи.'),500);}
 $name=bin2hex(random_bytes(16)).'.'.$resultExt;$dest=$dir.'/'.$name;if(!@rename($out,$dest)){if(!@copy($out,$dest)){@unlink($tmp);@unlink($out);cp_out(array('error'=>'Не удалось сохранить результат сжатия.'),500);}@unlink($out);}
