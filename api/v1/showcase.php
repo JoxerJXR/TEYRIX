@@ -1,0 +1,50 @@
+<?php
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+$dir=dirname(__DIR__,2).'/data';
+if(!is_dir($dir)){@mkdir($dir,0750,true);}
+$file=$dir.'/showcase.json';
+function sc_read($f){if(!is_file($f))return array('works'=>array(),'weekly'=>array(),'frozen'=>array());$d=json_decode(file_get_contents($f),true);return is_array($d)?array_merge(array('works'=>array(),'weekly'=>array(),'frozen'=>array()),$d):array('works'=>array(),'weekly'=>array(),'frozen'=>array());}
+function sc_save($f,$d){return file_put_contents($f,json_encode($d,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX)!==false;}
+function sc_out($d,$c=200){http_response_code($c);echo json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
+function sc_clean_url($u){$u=trim((string)$u);return preg_match('~^(https?://|/)[^\s<>]{1,1000}$~i',$u)?$u:'';}
+$data=sc_read($file);$visitor=session_id();
+if($_SERVER['REQUEST_METHOD']==='GET'){
+ $lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
+ if($lesson==='')sc_out(array('error'=>'Не указан урок.'),422);
+ $works=array_values(array_filter($data['works'],function($w)use($lesson){return isset($w['lesson_id'])&&$w['lesson_id']===$lesson;}));
+ foreach($works as &$w){$w['liked']=in_array($visitor,$w['likes'],true);$w['likes_count']=count($w['likes']);}unset($w);
+ $now=new DateTime('now');$lessonDate=null;
+ $lessonPath=dirname(__DIR__,2).'/data/lessons.json';
+ if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson){$lessonDate=new DateTime(isset($l['created_at'])?$l['created_at']:'now');break;}}
+ $frozen=isset($data['frozen'][$lesson])?$data['frozen'][$lesson]:null;
+ if($lessonDate){$freezeDate=clone $lessonDate;$freezeDate->modify('+3 months');if($now>=$freezeDate&&!$frozen){$byLikes=$works;$byComments=$works;usort($byLikes,function($a,$b){return count($b['likes'])-count($a['likes']);});usort($byComments,function($a,$b){return count($b['comments'])-count($a['comments']);});$frozen=array('likes'=>isset($byLikes[0])?array('id'=>$byLikes[0]['id'],'title'=>$byLikes[0]['title'],'author'=>$byLikes[0]['author']):null,'comments'=>isset($byComments[0])?array('id'=>$byComments[0]['id'],'title'=>$byComments[0]['title'],'author'=>$byComments[0]['author']):null,'frozen_at'=>$now->format(DateTime::ATOM));$data['frozen'][$lesson]=$frozen;sc_save($file,$data);}}
+ $weekKey=date('o-\WW');$weekly=isset($data['weekly'][$lesson])?$data['weekly'][$lesson]:array('week'=>$weekKey,'likes'=>array(),'comments'=>array(),'leaders'=>null);
+ if($weekly['week']!==$weekKey){$weekly['leaders']=array('likes'=>sc_week_leader($works,'likes'),'comments'=>sc_week_leader($works,'comments'),'week'=>$weekly['week']);$weekly=array('week'=>$weekKey,'likes'=>array(),'comments'=>array(),'leaders'=>$weekly['leaders']);$data['weekly'][$lesson]=$weekly;sc_save($file,$data);}
+ sc_out(array('works'=>$works,'frozen'=>$frozen,'weekly_leaders'=>isset($weekly['leaders'])?$weekly['leaders']:null,'closed'=>!!$frozen));
+}
+if($_SERVER['REQUEST_METHOD']!=='POST')sc_out(array('error'=>'Метод не поддерживается.'),405);
+$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();
+$action=isset($in['action'])?$in['action']:'';
+if($action==='create'){
+ $lesson=isset($in['lesson_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['lesson_id']):'';
+ $author=trim(strip_tags(isset($in['author'])?$in['author']:''));$title=trim(strip_tags(isset($in['title'])?$in['title']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
+ if(!$lesson||!$author||!$title||!$body)sc_out(array('error'=>'Заполните имя, название и описание работы.'),422);
+ $images=array();if(isset($in['images'])&&is_array($in['images']))foreach(array_slice($in['images'],0,3) as $url){$u=sc_clean_url($url);if($u)$images[]=$u;}
+ $lessonPath=dirname(__DIR__,2).'/data/lessons.json';$valid=false;if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson&&!empty($l['published'])){$valid=true;break;}}
+ if(!$valid)sc_out(array('error'=>'Урок не найден или не опубликован.'),404);
+ $id=bin2hex(random_bytes(6));$data['works'][]=array('id'=>$id,'lesson_id'=>$lesson,'author'=>substr($author,0,60),'title'=>substr($title,0,120),'body'=>substr($body,0,5000),'images'=>$images,'created_at'=>date('c'),'likes'=>array(),'comments'=>array());
+ if(!sc_save($file,$data))sc_out(array('error'=>'Не удалось сохранить работу.'),500);sc_out(array('success'=>true,'id'=>$id));
+}
+if($action==='like'){
+ $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';
+ foreach($data['works'] as &$w)if($w['id']===$id){if(!in_array($visitor,$w['likes'],true))$w['likes'][]=$visitor;else $w['likes']=array_values(array_diff($w['likes'],array($visitor)));$ok=sc_save($file,$data);$result=array('liked'=>in_array($visitor,$w['likes'],true),'count'=>count($w['likes']));unset($w);if(!$ok)sc_out(array('error'=>'Не удалось сохранить лайк.'),500);sc_out($result);}unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
+}
+if($action==='comment'){
+ $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';$author=trim(strip_tags(isset($in['author'])?$in['author']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
+ if(!$author||!$body)sc_out(array('error'=>'Укажите имя и комментарий.'),422);
+ foreach($data['works'] as &$w)if($w['id']===$id){$w['comments'][]=array('author'=>substr($author,0,60),'body'=>substr($body,0,1500),'created_at'=>date('c'));$ok=sc_save($file,$data);unset($w);if(!$ok)sc_out(array('error'=>'Не удалось сохранить комментарий.'),500);sc_out(array('success'=>true));}unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
+}
+sc_out(array('error'=>'Неизвестное действие.'),400);
+function sc_week_leader($works,$field){$best=null;$count=-1;foreach($works as $w){$n=$field==='likes'?count($w['likes']):count($w['comments']);if($n>$count){$count=$n;$best=array('id'=>$w['id'],'title'=>$w['title'],'author'=>$w['author'],'count'=>$n);}}return $best;}
