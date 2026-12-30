@@ -46,4 +46,4 @@ fetch(api+'?type=auth',{credentials:'same-origin'}).then(function(r){return r.js
 auth.addEventListener('submit',function(e){e.preventDefault();authStatus.textContent='Проверяем доступ…';request({action:configured?'login':'setup',password:document.getElementById('admin-password').value}).then(function(){auth.classList.add('admin-hidden');ws.classList.remove('admin-hidden');load();loadExtras('stats');}).catch(function(err){authStatus.textContent=err.message;});});
 document.getElementById('logout').addEventListener('click',function(){request({action:'logout'}).then(function(){location.reload();}).catch(function(e){alert(e.message);});});
 })();
-</script></body></html>
+</script><script src="/assets/site-shell.js"></script></body></html>
