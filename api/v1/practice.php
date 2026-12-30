@@ -23,6 +23,6 @@ try{
  $root=$last?((int)$last['parent_id']?(int)$last['parent_id']:(int)$last['id']):null;$version=$last?(int)$last['version_no']+1:1;
  $q=$pdo->prepare("INSERT INTO practice_submissions(parent_id,user_id,lesson_id,lesson_title,version_no,status,files_json,work_text,created_at) VALUES(?,?,?,?,?,'pending',?,?,NOW())");
  $q->execute(array($root,$uid,$id,$lesson['title'],$version,json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),$work));
- $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) SELECT id,'practice','Новое практическое задание','Пользователь отправил работу по уроку: ?', '/jxr/ ',NOW() FROM users WHERE role IN ('admin','moderator')");$n->execute(array($lesson['title']));
+ $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) SELECT id,'practice','Новое практическое задание','Пользователь отправил работу по уроку: ?', '/jxr/',NOW() FROM users WHERE role IN ('admin','moderator')");$n->execute(array($lesson['title']));
  pr_out(array('success'=>true,'id'=>(int)$pdo->lastInsertId(),'version'=>$version,'status'=>'pending'));
 }catch(Exception $e){error_log('TEYRIX practice submit: '.$e->getMessage());pr_out(array('error'=>'Не удалось отправить работу. Проверьте настройку базы данных.'),500);}
