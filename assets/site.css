@@ -156,3 +156,16 @@
 img,video,iframe{max-width:100%}.internal-layout{min-width:0}.internal-layout>main{min-width:0;max-width:100%;overflow-wrap:anywhere}.subpage>*{min-width:0}.page-nav{min-width:0;overflow-x:auto;scrollbar-width:thin;white-space:nowrap}.page-nav a{flex:0 0 auto}.side-group summary{cursor:pointer;list-style:none}.side-group summary::-webkit-details-marker{display:none}.side-group summary i{margin-left:auto;font-style:normal}.side-submenu{padding-left:12px;display:grid;gap:5px}.side-submenu .side-link{font-size:14px;padding:10px}.rich-content,.program-detail-main,.panel{overflow-wrap:anywhere}.rich-content img{display:block;max-width:100%;height:auto;object-fit:contain}.table-wrap,.data-table{max-width:100%;overflow-x:auto}
 @media(max-width:700px){.topbar{position:sticky;top:0;z-index:60}.page-nav{display:none}.mobile-menu{display:block;flex:0 0 auto}.sidebar{z-index:55;overflow-y:auto;overscroll-behavior:contain;padding-bottom:30px}.sidebar.open{transform:translateX(0)}.internal-layout{display:block;width:100%;overflow-x:clip}.internal-layout>main{width:100%;max-width:100%;padding-left:12px;padding-right:12px}.subpage{width:100%;max-width:100%;padding-left:12px;padding-right:12px}.subpage h1{overflow-wrap:anywhere}.program-detail-main,.program-download,.panel{min-width:0}.program-row{grid-template-columns:minmax(76px,28%) minmax(0,1fr)}.program-row img{width:100%;max-width:100%}.latest-news{grid-template-columns:minmax(72px,30%) minmax(0,1fr)}.latest-news img,.news-thumb img{max-width:100%}.admin-toolbar>*{max-width:100%;min-width:0}.admin-form input,.admin-form textarea,.admin-form select{width:100%;min-width:0}.profile-heading{flex-wrap:wrap}.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-actions{display:flex;flex-wrap:wrap;gap:8px}.profile-actions>*{flex:1 1 130px}.site-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-explore-card{min-width:0;overflow-wrap:anywhere}.footer{min-width:0}.to-top{position:fixed;right:12px;bottom:12px;z-index:20}}
 @media(max-width:380px){.site-explore-grid{grid-template-columns:1fr}.profile-stats{grid-template-columns:1fr}.topbar{padding-left:10px;padding-right:10px}.brand-wordmark{width:112px}.mobile-menu{padding:6px 9px}}
+
+/* TEYRIX practical assignment review workflow */
+.practice-submit{margin:18px 0;padding:18px;border:1px solid #6b5153;background:linear-gradient(145deg,#191316,#101114)}
+.practice-submit h3{font:600 22px Oswald,sans-serif;color:#f4d6d7;margin:0 0 12px}
+.practice-submit textarea{display:block;width:100%;min-height:90px;margin:12px 0;padding:12px;background:#090a0d;border:1px solid #555;color:#fff}
+.practice-history{display:grid;gap:8px;margin:12px 0}
+.practice-attempt{padding:12px;background:#090a0d;border-left:3px solid #ed252d;color:#bbb}
+.practice-attempt b{display:block;color:#fff;margin-bottom:6px}
+.practice-file{display:block;color:#ff666c;margin:7px 0;font-size:12px;overflow-wrap:anywhere}
+.practice-admin-card{align-items:flex-start;gap:18px;margin:12px 0;padding:18px}
+.practice-admin-card>div:first-child{min-width:0;flex:1}
+.practice-admin-card>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){.practice-admin-card{display:flex;flex-direction:column}.practice-admin-card>div:last-child{width:100%}.practice-admin-card button{width:100%}.practice-submit{padding:12px}}
