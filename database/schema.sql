@@ -75,3 +75,10 @@ INSERT IGNORE INTO achievements(id,title,description,icon,xp_reward,rule_key,thr
 ('first_work','Создатель','Опубликуй первую работу в Showcase','🎨',50,'works',1),
 ('ten_comments','Общительный','Оставь десять комментариев','💬',100,'comments',10),
 ('level_five','Опытный участник','Достигни пятого уровня','⭐',150,'level',5);
+
+-- Lossless staging area for every existing JSON dataset during migration.
+CREATE TABLE IF NOT EXISTS legacy_json_records (
+ dataset VARCHAR(100) NOT NULL, record_key VARCHAR(190) NOT NULL,
+ payload LONGTEXT NOT NULL, payload_sha CHAR(64) NOT NULL, imported_at DATETIME NOT NULL,
+ PRIMARY KEY(dataset,record_key), INDEX idx_legacy_imported(imported_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
