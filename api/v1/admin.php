@@ -8,7 +8,7 @@ function ad_out($d,$s=200){http_response_code($s);echo json_encode($d,JSON_UNESC
 $users=ad_read($dir.'/users.json');$showcase=ad_read($dir.'/showcase.json',array('works'=>array()));$logs=ad_read($dir.'/admin-log.json');
 if($_SERVER['REQUEST_METHOD']==='GET'){
  $safe=array();foreach($users as $u)$safe[]=array('id'=>$u['id'],'username'=>$u['username'],'email'=>$u['email'],'role'=>isset($u['role'])?$u['role']:'user','created_at'=>$u['created_at']);
- $stats=array();foreach(array('lessons','news','programs','courses','downloads','games') as $f)$stats[$f]=count(ad_read($dir.'/'.$f.'.json'));
+ $stats=array();foreach(array('lessons','news','programs','courses','downloads','games','articles') as $f)$stats[$f]=count(ad_read($dir.'/'.$f.'.json'));
  ad_out(array('users'=>$safe,'works'=>isset($showcase['works'])?$showcase['works']:array(),'stats'=>$stats,'logs'=>array_slice(array_reverse($logs),0,100)));
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')ad_out(array('error'=>'Метод не поддерживается.'),405);
