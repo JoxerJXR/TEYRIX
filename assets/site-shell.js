@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 var header=document.querySelector('.topbar');if(!header)return;
-var base=[['/','Главная'],['/academy.php','Академия'],['/community.php','Сообщество'],['/downloads.php','Downloads'],['/games.php','Игры'],['/tools.php','Инструменты'],['/programs.php','Наши программы'],['/news.php','Новости'],['/articles.php','Статьи'],['/profile.php','Профиль']];
+var base=[['/','Главная'],['/search.php','Поиск'],['/academy.php','Академия'],['/community.php','Сообщество'],['/downloads.php','Downloads'],['/games.php','Игры'],['/tools.php','Инструменты'],['/programs.php','Наши программы'],['/news.php','Новости'],['/articles.php','Статьи'],['/profile.php','Профиль']];
 var path=location.pathname;
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function itemLink(url,label,active){return '<a class="side-link'+(active?' active':'')+'" href="'+esc(url)+'"><b>›</b><span>'+esc(label)+'</span></a>';}
