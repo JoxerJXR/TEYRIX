@@ -141,3 +141,5 @@
 .certificate .name{min-width:min(620px,90%);padding:12px 22px;border-bottom:1px solid #d5ad45;border-top:1px solid #d5ad45;text-shadow:0 0 20px #d5ad4540}
 .certificate .course{max-width:90%;padding:12px 24px;background:#d5ad4510;border:1px solid #d5ad4560}
 @media(max-width:700px){.admin-nav-row{grid-template-columns:1fr}.lesson-card>img{height:240px}.side-submenu{padding-left:8px}}
+
+.lesson-directions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:26px 0}.lesson-direction{min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:22px;border:1px solid #494644;background:linear-gradient(145deg,#191a1d,#101114);transition:.2s}.lesson-direction:hover{border-color:#ed252d;transform:translateY(-3px)}.lesson-direction span{font-size:30px;color:#ed555b}.lesson-direction b{font:600 23px Oswald,sans-serif}.lesson-direction small{color:#999;font-size:11px}.lesson-card .lesson-cover{display:block;width:100%;height:clamp(190px,32vw,420px);max-width:100%;object-fit:contain;background:#090a0d;border:1px solid #ffffff20;margin:12px 0 18px}
