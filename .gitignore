@@ -1,2 +1,3 @@
 /data/db-config.php
 /data/*.sql
+/data/mail-config.php
