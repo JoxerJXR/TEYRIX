@@ -24,4 +24,4 @@ registerForm.addEventListener('submit',function(e){e.preventDefault();var f=new 
 document.getElementById('logout-user').addEventListener('click',function(){req({action:'logout'}).then(function(){location.reload();}).catch(function(e){alert(e.message);});});
 fetch(api,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.authenticated&&d.user)showUser(d.user);}).catch(function(){});
 })();
-</script></body></html>
+</script><script src="/assets/site-shell.js"></script></body></html>
