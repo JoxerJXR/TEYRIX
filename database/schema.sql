@@ -82,3 +82,22 @@ CREATE TABLE IF NOT EXISTS legacy_json_records (
  payload LONGTEXT NOT NULL, payload_sha CHAR(64) NOT NULL, imported_at DATETIME NOT NULL,
  PRIMARY KEY(dataset,record_key), INDEX idx_legacy_imported(imported_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS practice_submissions (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ parent_id BIGINT UNSIGNED NULL,
+ user_id VARCHAR(48) NOT NULL,
+ lesson_id VARCHAR(100) NOT NULL,
+ lesson_title VARCHAR(255) NOT NULL,
+ version_no INT UNSIGNED NOT NULL DEFAULT 1,
+ status ENUM('pending','revision_requested','approved') NOT NULL DEFAULT 'pending',
+ files_json LONGTEXT NOT NULL,
+ work_text TEXT NULL,
+ admin_comment TEXT NULL,
+ created_at DATETIME NOT NULL,
+ reviewed_at DATETIME NULL,
+ INDEX idx_practice_queue(status,created_at),
+ INDEX idx_practice_user_lesson(user_id,lesson_id,created_at),
+ INDEX idx_practice_parent(parent_id),
+ CONSTRAINT fk_practice_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
