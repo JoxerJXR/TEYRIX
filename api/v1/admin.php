@@ -27,7 +27,9 @@ elseif($action==='practice_comment'||$action==='practice_issue'){
   $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($submission['user_id'],'practice_feedback','Нужно доработать практическое задание','По уроку «'.$submission['lesson_title'].'»: '.$comment,'/lessons.php'));
  }else{
   $public=bin2hex(random_bytes(16));$pdo->beginTransaction();try{
-   $q=$pdo->prepare("INSERT INTO certificates(public_id,user_id,lesson_id,lesson_title,recipient_name,issued_at) VALUES(?,?,?,?,?,NOW())");$q->execute(array($public,$submission['user_id'],$submission['lesson_id'],$submission['lesson_title'],!empty($submission['display_name'])?$submission['display_name']:$submission['username']));
+   $recipient=!empty($submission['display_name'])?$submission['display_name']:$submission['username'];
+   $q=$pdo->prepare("UPDATE certificates SET public_id=?,lesson_title=?,recipient_name=?,issued_at=NOW(),revoked_at=NULL,issued_by_admin=1 WHERE user_id=? AND lesson_id=?");$q->execute(array($public,$submission['lesson_title'],$recipient,$submission['user_id'],$submission['lesson_id']));
+   if(!$q->rowCount()){$q=$pdo->prepare("INSERT INTO certificates(public_id,user_id,lesson_id,lesson_title,recipient_name,issued_at,issued_by_admin) VALUES(?,?,?,?,?,NOW(),1)");$q->execute(array($public,$submission['user_id'],$submission['lesson_id'],$submission['lesson_title'],$recipient));}
    $q=$pdo->prepare("UPDATE practice_submissions SET status='approved',reviewed_at=NOW(),admin_comment=NULL WHERE id=? AND status='pending'");$q->execute(array($sid));if(!$q->rowCount())throw new Exception('Заявка уже обработана.');
    $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($submission['user_id'],'certificate','Выдан сертификат TEYRIX','Администрация проверила вашу работу и выдала сертификат по уроку «'.$submission['lesson_title'].'».','/my-certificates.php'));$pdo->commit();
   }catch(Exception $e){$pdo->rollBack();throw $e;}
