@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $dir=dirname(__DIR__,2).'/data';
@@ -18,7 +18,7 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')ua_out(array('error'=>'Метод не поддерживается.'),405);
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
-if($action==='register'){
+if($action==='register'){if(!teyrix_rate_allow('register-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),5,3600))ua_out(array('error'=>'Слишком много регистраций. Попробуйте позже.'),429);
  $username=trim(strip_tags(isset($in['username'])?$in['username']:''));$email=strtolower(trim(isset($in['email'])?$in['email']:''));$password=isset($in['password'])?(string)$in['password']:'';
  if(strlen($username)<3||strlen($username)>32||!preg_match('/^[a-zA-Zа-яА-ЯёЁ0-9_.-]+$/u',$username))ua_out(array('error'=>'Логин: от 3 до 32 символов, буквы, цифры, точка, дефис или подчёркивание.'),422);
  if(!filter_var($email,FILTER_VALIDATE_EMAIL))ua_out(array('error'=>'Укажите корректную электронную почту.'),422);
@@ -28,7 +28,7 @@ if($action==='register'){
  $users[]=$u;if(!ua_save($file,$users))ua_out(array('error'=>'Не удалось сохранить аккаунт. Проверьте права на папку data.'),500);
  session_regenerate_id(true);$_SESSION['teyrix_user']=ua_public($u);ua_out(array('success'=>true,'user'=>$_SESSION['teyrix_user']));
 }
-if($action==='login'){
+if($action==='login'){if(!teyrix_rate_allow('user-login-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),8,900))ua_out(array('error'=>'Слишком много попыток входа. Попробуйте через 15 минут.'),429);
  $login=strtolower(trim(isset($in['login'])?$in['login']:''));$password=isset($in['password'])?(string)$in['password']:'';
  foreach($users as $u)if(strtolower($u['username'])===$login||strtolower($u['email'])===$login){if(password_verify($password,$u['password_hash'])){session_regenerate_id(true);$_SESSION['teyrix_user']=ua_public($u);ua_out(array('success'=>true,'user'=>$_SESSION['teyrix_user']));}break;}
  ua_out(array('error'=>'Неверный логин, почта или пароль.'),403);

@@ -1,11 +1,11 @@
 <?php
-session_start();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
 function cp_out($v,$s=200){http_response_code($s);echo json_encode($v,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 if($_SERVER['REQUEST_METHOD']!=='POST')cp_out(array('error'=>'Метод не поддерживается.'),405);
 if(empty($_FILES['file'])||!isset($_FILES['file']['tmp_name']))cp_out(array('error'=>'Выбери файл.'),422);
 $f=$_FILES['file'];if($f['error']!==UPLOAD_ERR_OK)cp_out(array('error'=>'Ошибка загрузки. Код: '.$f['error'].'. Проверь лимиты PHP на хостинге.'),413);
 if($f['size']>512*1024*1024)cp_out(array('error'=>'Максимальный размер файла — 512 МБ.'),413);
-$ext=strtolower(pathinfo($f['name'],PATHINFO_EXTENSION));$quality=isset($_POST['quality'])?max(10,min(95,(int)$_POST['quality'])):75;
+$ext=strtolower(pathinfo($f['name'],PATHINFO_EXTENSION));if(!in_array($ext,array('pdf','zip','rar','7z','tar','gz','tgz'),true))cp_out(array('error'=>'Формат не поддерживается.'),415);if(!teyrix_rate_allow('compress-ip-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),5,3600))cp_out(array('error'=>'Лимит сжатия: 5 файлов в час с одного подключения.'),429);$quality=isset($_POST['quality'])?max(10,min(95,(int)$_POST['quality'])):75;
 $level=max(1,min(9,(int)round((100-$quality)*9/90)));$tmp= tempnam(sys_get_temp_dir(),'teyrix-in-');$out=tempnam(sys_get_temp_dir(),'teyrix-out-');
 if(!$tmp||!$out||!move_uploaded_file($f['tmp_name'],$tmp))cp_out(array('error'=>'Не удалось принять файл на сервере.'),500);
 @unlink($out);$resultExt=$ext;$message='';
