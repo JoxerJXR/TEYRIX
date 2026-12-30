@@ -3,7 +3,7 @@
 function teyrix_db(){
  static $pdo=null;if($pdo instanceof PDO)return $pdo;
  $file=dirname(__DIR__,2).'/data/db-config.php';
- if(!is_file($file))return null;
+ if(!is_file($file)||!class_exists('PDO')||!in_array('mysql',PDO::getAvailableDrivers(),true))return null;
  $cfg=require $file;if(!is_array($cfg))return null;
  $host=isset($cfg['host'])?$cfg['host']:'localhost';$name=isset($cfg['database'])?$cfg['database']:'';$user=isset($cfg['username'])?$cfg['username']:'';$pass=isset($cfg['password'])?$cfg['password']:'';
  if($name===''||$user==='')return null;
