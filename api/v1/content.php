@@ -9,7 +9,7 @@ function read_json_file($path,$fallback){if(!is_file($path))return $fallback;$va
 function save_json_file($path,$value){return file_put_contents($path,json_encode($value,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX)!==false;}
 function api_out($value,$status=200){http_response_code($status);echo json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 function content_log($dir,$action,$kind,$id){$path=$dir.'/admin-log.json';$logs=is_file($path)?json_decode(file_get_contents($path),true):array();if(!is_array($logs))$logs=array();$logs[]=array('action'=>$action,'kind'=>$kind,'target'=>$id,'created_at'=>date('c'));file_put_contents($path,json_encode($logs,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX);}
-$types=array('program'=>'programs','lesson'=>'lessons','news'=>'news','course'=>'courses','download'=>'downloads','game'=>'games');
+$types=array('program'=>'programs','lesson'=>'lessons','news'=>'news','course'=>'courses','download'=>'downloads','game'=>'games','article'=>'articles');
 $files=array();$items=array();
 foreach($types as $kind=>$plural){$files[$kind]=$dir.'/'.$plural.'.json';$items[$kind]=read_json_file($files[$kind],array());}
 if(!is_file($files['program'])){$items['program']=array(
@@ -53,7 +53,7 @@ if($action==='delete'||$action==='update'){
     if($kind==='download'){$items[$kind][$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');}
     if($kind==='game')$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
     if(in_array($kind,array('lesson','news'),true))$items[$kind][$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
-    if(in_array($kind,array('lesson','news','course'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
+    if(in_array($kind,array('lesson','news','course','article'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
    }
    break;
   }
@@ -71,7 +71,7 @@ if($action==='create'){
  if($kind==='course')$item['description']=trim(isset($input['description'])?(string)$input['description']:'');
  if($kind==='download'){$item['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$item['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');if(!$item['file_url']&&!$item['external_url'])api_out(array('error'=>'Добавьте файл или внешнюю ссылку.'),422);}
  if($kind==='game')$item['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
- if(in_array($kind,array('lesson','news','course'),true)){$item['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($body),0,180,'UTF-8'):substr(strip_tags($body),0,180);if($kind!=='course'&&$body==='')api_out(array('error'=>'Заполните текст публикации.'),422);}
+ if(in_array($kind,array('lesson','news','course','article'),true)){$item['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($body),0,180,'UTF-8'):substr(strip_tags($body),0,180);if($kind!=='course'&&$body==='')api_out(array('error'=>'Заполните текст публикации.'),422);}
  $items[$kind][]=$item;if(!save_json_file($files[$kind],$items[$kind]))api_out(array('error'=>'Не удалось сохранить материал. Проверьте права на папку data.'),500);content_log($dir,'create',$kind,$item['id']);api_out(array('success'=>true,'item'=>$item));
 }
 api_out(array('error'=>'Неизвестное действие.'),400);
