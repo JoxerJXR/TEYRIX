@@ -42,7 +42,7 @@ if($action==='delete'||$action==='update'){
  foreach($items[$kind] as $i=>$old){
   if(isset($old['id'])&&(string)$old['id']===$id){
    $found=true;
-   if($action==='delete'){array_splice($items[$kind],$i,1);}
+   if($action==='delete'){if($kind==='download'&&isset($old['file_url'])&&strpos($old['file_url'],'/uploads/files/')===0){$local=dirname(__DIR__,2).$old['file_url'];if(is_file($local))@unlink($local);}array_splice($items[$kind],$i,1);}
    else{
     $title=trim(isset($input['title'])?(string)$input['title']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
     $items[$kind][$i]['title']=$title;$items[$kind][$i]['body']=trim(isset($input['body'])?(string)$input['body']:'');$items[$kind][$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');
