@@ -9,7 +9,8 @@ $users=ad_read($dir.'/users.json');$showcase=ad_read($dir.'/showcase.json',array
 if($_SERVER['REQUEST_METHOD']==='GET'){
  $safe=array();foreach($users as $u)$safe[]=array('id'=>$u['id'],'username'=>$u['username'],'email'=>$u['email'],'role'=>isset($u['role'])?$u['role']:'user','created_at'=>$u['created_at']);
  $stats=array();foreach(array('lessons','news','programs','courses','downloads','games','articles') as $f)$stats[$f]=count(ad_read($dir.'/'.$f.'.json'));
- ad_out(array('users'=>$safe,'works'=>isset($showcase['works'])?$showcase['works']:array(),'stats'=>$stats,'logs'=>array_slice(array_reverse($logs),0,100)));
+ $submissions=array();require_once __DIR__.'/db.php';$pdo=teyrix_db();if($pdo){try{$q=$pdo->query("SELECT p.id,p.parent_id,p.user_id,p.lesson_id,p.lesson_title,p.version_no,p.status,p.files_json,p.work_text,p.created_at,u.username,u.display_name FROM practice_submissions p JOIN users u ON u.id=p.user_id WHERE p.status='pending' ORDER BY p.created_at ASC");$submissions=$q->fetchAll();}catch(Exception $e){error_log('TEYRIX admin practice queue: '.$e->getMessage());}}
+ ad_out(array('users'=>$safe,'works'=>isset($showcase['works'])?$showcase['works']:array(),'stats'=>$stats,'logs'=>array_slice(array_reverse($logs),0,100),'submissions'=>$submissions));
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')ad_out(array('error'=>'Метод не поддерживается.'),405);
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
@@ -17,5 +18,21 @@ if($action==='user_role'){$id=isset($in['id'])?$in['id']:'';$role=isset($in['rol
 elseif($action==='delete_user'){$id=isset($in['id'])?$in['id']:'';$users=array_values(array_filter($users,function($u)use($id){return !isset($u['id'])||$u['id']!==$id;}));if(!ad_save($dir.'/users.json',$users))ad_out(array('error'=>'Не удалось удалить пользователя.'),500);}
 elseif($action==='delete_work'){$id=isset($in['id'])?$in['id']:'';$showcase['works']=array_values(array_filter(isset($showcase['works'])?$showcase['works']:array(),function($w)use($id){return !isset($w['id'])||$w['id']!==$id;}));if(!ad_save($dir.'/showcase.json',$showcase))ad_out(array('error'=>'Не удалось удалить работу.'),500);}
 elseif($action==='delete_comment'){$workId=isset($in['work_id'])?$in['work_id']:'';$index=isset($in['index'])?(int)$in['index']:-1;$found=false;foreach($showcase['works'] as &$w)if(isset($w['id'])&&$w['id']===$workId){if(isset($w['comments'][$index])){array_splice($w['comments'],$index,1);$found=true;}break;}unset($w);if(!$found)ad_out(array('error'=>'Комментарий не найден.'),404);if(!ad_save($dir.'/showcase.json',$showcase))ad_out(array('error'=>'Не удалось удалить комментарий.'),500);}
+elseif($action==='practice_comment'||$action==='practice_issue'){
+ require_once __DIR__.'/db.php';$pdo=teyrix_db();if(!$pdo)ad_out(array('error'=>'Для проверки практических работ требуется настроенный MySQL.'),503);
+ $sid=isset($in['submission_id'])?(int)$in['submission_id']:0;$q=$pdo->prepare("SELECT p.*,u.display_name,u.username FROM practice_submissions p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.status='pending'");$q->execute(array($sid));$submission=$q->fetch();if(!$submission)ad_out(array('error'=>'Заявка не найдена или уже обработана.'),404);
+ if($action==='practice_comment'){
+  $comment=isset($in['comment'])?trim((string)$in['comment']):'';if($comment==='')ad_out(array('error'=>'Напишите комментарий с рекомендациями по доработке.'),422);if(strlen($comment)>5000)$comment=substr($comment,0,5000);
+  $q=$pdo->prepare("UPDATE practice_submissions SET status='revision_requested',admin_comment=?,reviewed_at=NOW() WHERE id=? AND status='pending'");$q->execute(array($comment,$sid));if(!$q->rowCount())ad_out(array('error'=>'Заявка уже была обработана.'),409);
+  $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($submission['user_id'],'practice_feedback','Нужно доработать практическое задание','По уроку «'.$submission['lesson_title'].'»: '.$comment,'/lessons.php'));
+ }else{
+  $public=bin2hex(random_bytes(16));$pdo->beginTransaction();try{
+   $q=$pdo->prepare("INSERT INTO certificates(public_id,user_id,lesson_id,lesson_title,recipient_name,issued_at) VALUES(?,?,?,?,?,NOW())");$q->execute(array($public,$submission['user_id'],$submission['lesson_id'],$submission['lesson_title'],!empty($submission['display_name'])?$submission['display_name']:$submission['username']));
+   $q=$pdo->prepare("UPDATE practice_submissions SET status='approved',reviewed_at=NOW(),admin_comment=NULL WHERE id=? AND status='pending'");$q->execute(array($sid));if(!$q->rowCount())throw new Exception('Заявка уже обработана.');
+   $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($submission['user_id'],'certificate','Выдан сертификат TEYRIX','Администрация проверила вашу работу и выдала сертификат по уроку «'.$submission['lesson_title'].'».','/my-certificates.php'));$pdo->commit();
+  }catch(Exception $e){$pdo->rollBack();throw $e;}
+ }
+ $logs[]=array('action'=>$action,'target'=>'practice:'.$sid,'created_at'=>date('c'));ad_save($dir.'/admin-log.json',$logs);ad_out(array('success'=>true));
+}
 else ad_out(array('error'=>'Неизвестное действие.'),400);
 $logs[]=array('action'=>$action,'target'=>isset($in['id'])?$in['id']:(isset($in['work_id'])?$in['work_id']:''),'created_at'=>date('c'));ad_save($dir.'/admin-log.json',$logs);ad_out(array('success'=>true));
