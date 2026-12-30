@@ -2,6 +2,7 @@
 CREATE TABLE IF NOT EXISTS users (
  id VARCHAR(48) NOT NULL PRIMARY KEY, username VARCHAR(32) NOT NULL UNIQUE,
  email VARCHAR(190) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL,
+ email_verified TINYINT(1) NOT NULL DEFAULT 1, email_verification_token CHAR(64) NULL, email_verification_expires DATETIME NULL,
  role VARCHAR(20) NOT NULL DEFAULT 'user', display_name VARCHAR(60) NOT NULL,
  bio TEXT NULL, website VARCHAR(500) NULL, avatar VARCHAR(500) NULL,
  created_at DATETIME NOT NULL, updated_at DATETIME NULL,
