@@ -1,7 +1,13 @@
 <?php
 require_once __DIR__.'/security.php';teyrix_security_bootstrap();require_once __DIR__.'/db.php';
-$pdo=teyrix_db();if(!$pdo)teyrix_db_json(array('error'=>'Система сертификатов требует настроенного MySQL.'),503);$me=teyrix_db_user();if(!$me)teyrix_db_json(array('error'=>'Войдите в аккаунт.'),401);
-$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$id=isset($in['lesson_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['lesson_id']):'';
-$progressFile=dirname(__DIR__,2).'/data/progress.json';$progress=is_file($progressFile)?json_decode(file_get_contents($progressFile),true):array();$uid=$me['id'];if(empty($progress[$uid]['completed'][$id]))teyrix_db_json(array('error'=>'Сначала заверши урок.'),403);
-$lessonsFile=dirname(__DIR__,2).'/data/lessons.json';$lessons=is_file($lessonsFile)?json_decode(file_get_contents($lessonsFile),true):array();$lesson=null;if(is_array($lessons))foreach($lessons as $l)if(isset($l['id'])&&$l['id']===$id&&!empty($l['published'])){$lesson=$l;break;}if(!$lesson)teyrix_db_json(array('error'=>'Урок не найден.'),404);
-try{$q=$pdo->prepare('SELECT public_id FROM certificates WHERE user_id=? AND lesson_id=? AND revoked_at IS NULL');$q->execute(array($uid,$id));$public=$q->fetchColumn();if(!$public){$public=bin2hex(random_bytes(16));$q=$pdo->prepare('INSERT INTO certificates(public_id,user_id,lesson_id,lesson_title,recipient_name,issued_at) VALUES(?,?,?,?,?,NOW())');$q->execute(array($public,$uid,$id,$lesson['title'],isset($me['display_name'])?$me['display_name']:$me['username']));}$url='https://teyrix.ru/verify.php?id='.rawurlencode($public);teyrix_db_json(array('success'=>true,'id'=>$public,'verify_url'=>$url,'lesson_title'=>$lesson['title']),200);}catch(Exception $e){error_log('TEYRIX certificate: '.$e->getMessage());teyrix_db_json(array('error'=>'Не удалось выдать сертификат.'),500);}
+$pdo=teyrix_db();if(!$pdo)teyrix_db_json(array('error'=>'Система сертификатов требует настроенного MySQL.'),503);
+$me=teyrix_db_user();if(!$me)teyrix_db_json(array('error'=>'Войдите в аккаунт.'),401);
+if($_SERVER['REQUEST_METHOD']!=='GET')teyrix_db_json(array('error'=>'Выдача сертификатов доступна только администрации.'),405);
+$id=isset($_GET['id'])?preg_replace('/[^a-f0-9]/','',strtolower($_GET['id'])):'';
+$lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
+try{
+ if($id!==''){$q=$pdo->prepare('SELECT public_id,lesson_id,lesson_title,recipient_name,issued_at FROM certificates WHERE public_id=? AND user_id=? AND revoked_at IS NULL');$q->execute(array($id,$me['id']));$c=$q->fetch();}
+ else{$q=$pdo->prepare('SELECT public_id,lesson_id,lesson_title,recipient_name,issued_at FROM certificates WHERE user_id=? AND lesson_id=? AND revoked_at IS NULL');$q->execute(array($me['id'],$lesson));$c=$q->fetch();}
+ if(!$c)teyrix_db_json(array('error'=>'Сертификат ещё не выдан администрацией.'),404);
+ $c['verify_url']='https://teyrix.ru/verify.php?id='.rawurlencode($c['public_id']);teyrix_db_json($c);
+}catch(Exception $e){error_log('TEYRIX certificate read: '.$e->getMessage());teyrix_db_json(array('error'=>'Не удалось загрузить сертификат.'),500);}
