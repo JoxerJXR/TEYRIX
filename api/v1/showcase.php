@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $dir=dirname(__DIR__,2).'/data';

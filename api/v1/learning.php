@@ -1,5 +1,5 @@
 <?php
-session_start();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
 if(empty($_SESSION['teyrix_user']['id'])){http_response_code(401);echo json_encode(array('error'=>'Войдите в аккаунт, чтобы сохранять прогресс обучения.'));exit;}
 $dir=dirname(__DIR__,2).'/data';if(!is_dir($dir))@mkdir($dir,0750,true);$file=$dir.'/progress.json';
 function lp_read($f){if(!is_file($f))return array();$d=json_decode(file_get_contents($f),true);return is_array($d)?$d:array();}

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if(empty($_SESSION['teyrix_user']['id'])){http_response_code(401);echo json_encode(array('error'=>'Чтобы оценивать материалы, войдите или зарегистрируйтесь.','login_url'=>'/profile.php'));exit;}
