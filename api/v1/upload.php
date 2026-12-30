@@ -4,6 +4,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 function upload_out($data,$status=200){http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 if($_SERVER['REQUEST_METHOD']!=='POST')upload_out(array('error'=>'Метод не поддерживается.'),405);
+if(empty($_SESSION['teyrix_user']['id'])&&empty($_SESSION['teyrix_admin']))upload_out(array('error'=>'Войдите в аккаунт, чтобы загружать изображения.'),401);
 if(empty($_FILES['image'])||!isset($_FILES['image']['tmp_name']))upload_out(array('error'=>'Выберите изображение.'),422);
 $f=$_FILES['image'];
 if($f['error']!==UPLOAD_ERR_OK)upload_out(array('error'=>'Ошибка загрузки файла (код '.$f['error'].').'),422);
