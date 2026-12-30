@@ -32,6 +32,17 @@ try{
   $src->close();$dst->close();foreach(glob($work.'/*') as $p)@unlink($p);@rmdir($work);
   if(!is_file($zipPath)||filesize($zipPath)===0)throw new Exception('Не удалось пересобрать ZIP-архив.');
   $out=$zipPath;$resultExt='zip';$message='ZIP-архив пересобран, уровень сжатия '.$level.'/9.';
+ }elseif($ext==='rar'||$ext==='7z'){
+  if(!function_exists('exec'))throw new Exception('На хостинге отключён 7-Zip. Поддержка RAR/7Z недоступна.');
+  $probe=array();$probeCode=1;@exec('command -v 7z 2>/dev/null || command -v 7zz 2>/dev/null',$probe,$probeCode);$bin=isset($probe[0])?trim($probe[0]):'';
+  if(!$bin||!preg_match('~^[A-Za-z0-9_./-]+$~',$bin))throw new Exception('На сервере не установлен 7-Zip. RAR/7Z пока не поддерживаются этим хостингом.');
+  $work=sys_get_temp_dir().'/teyrix-7z-'.bin2hex(random_bytes(6));@mkdir($work,0700,true);$lines=array();$code=1;
+  @exec(escapeshellarg($bin).' x -y -o'.escapeshellarg($work).' '.escapeshellarg($tmp).' 2>&1',$lines,$code);
+  if($code!==0)throw new Exception('Не удалось распаковать архив: '.substr(implode(' ',$lines),0,220));
+  $zipPath=$out.'.zip';$lines=array();$code=1;$cmd='cd '.escapeshellarg($work).' && '.escapeshellarg($bin).' a -tzip -mx='.$level.' '.escapeshellarg($zipPath).' . 2>&1';@exec($cmd,$lines,$code);
+  if($code!==0||!is_file($zipPath)||filesize($zipPath)===0)throw new Exception('Не удалось пересобрать архив: '.substr(implode(' ',$lines),0,220));
+  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($work,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $item){if($item->isDir())@rmdir($item->getPathname());else @unlink($item->getPathname());}@rmdir($work);
+  $out=$zipPath;$resultExt='zip';$message='Архив пересобран в ZIP, уровень сжатия '.$level.'/9.';
  }elseif($ext==='tar'||$ext==='gz'||$ext==='tgz'){
   $source=$tmp;
   if($ext==='gz'||$ext==='tgz'){
