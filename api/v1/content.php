@@ -46,7 +46,7 @@ if($action==='delete'||$action==='update'){
  foreach($items[$kind] as $i=>$old){
   if(isset($old['id'])&&(string)$old['id']===$id){
    $found=true;
-   if($action==='delete'){if($kind==='download'&&isset($old['file_url'])&&strpos($old['file_url'],'/uploads/files/')===0){$local=dirname(__DIR__,2).$old['file_url'];if(is_file($local))@unlink($local);}array_splice($items[$kind],$i,1);}
+   if($action==='delete'){if($kind==='page'){$nav=read_json_file($dir.'/navigation.json',array());$nav=array_values(array_filter($nav,function($n)use($old){return !isset($n['url'])||$n['url']!=='/page.php?slug='.$old['slug'];}));save_json_file($dir.'/navigation.json',$nav);}if($kind==='download'&&isset($old['file_url'])&&strpos($old['file_url'],'/uploads/files/')===0){$local=dirname(__DIR__,2).$old['file_url'];if(is_file($local))@unlink($local);}array_splice($items[$kind],$i,1);}
    else{
     $title=trim(isset($input['title'])?(string)$input['title']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
     $items[$kind][$i]['title']=$title;$items[$kind][$i]['body']=content_clean_html(isset($input['body'])?$input['body']:'');$items[$kind][$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');
@@ -57,7 +57,7 @@ if($action==='delete'||$action==='update'){
     if($kind==='download'){$items[$kind][$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');}
     if($kind==='game')$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
     if(in_array($kind,array('lesson','news'),true))$items[$kind][$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
-    if(in_array($kind,array('lesson','news','course','article'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
+    if(in_array($kind,array('lesson','news','course','article','page'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
    }
    break;
   }
