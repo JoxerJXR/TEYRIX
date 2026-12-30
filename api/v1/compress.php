@@ -19,7 +19,7 @@ try{
   $out=$pdfOut;$resultExt='pdf';$message='PDF обработан профилем '.$profiles.'.';
  }elseif($ext==='zip'){
   if(!class_exists('ZipArchive'))throw new Exception('На хостинге не включено расширение PHP ZipArchive.');
-  $src=new ZipArchive();if($src->open($tmp)!==true)throw new Exception('Не удалось открыть ZIP-архив.');
+  $src=new ZipArchive();if($src->open($tmp)!==true)throw new Exception('Не удалось открыть ZIP-архив.');if($src->numFiles>5000){$src->close();throw new Exception('В архиве слишком много элементов (максимум 5000).');}$expanded=0;for($z=0;$z<$src->numFiles;$z++){$st=$src->statIndex($z);if(!$st)continue;$nm=str_replace('\\\\','/',$st['name']);if(strpos($nm,'/')===0||preg_match('~(^|/)\\.\\.(/|$)~',$nm)){$src->close();throw new Exception('В архиве обнаружен недопустимый путь.');}$expanded+=(int)$st['size'];if($expanded>1073741824){$src->close();throw new Exception('Распакованный размер архива превышает 1 ГБ.');}if((int)$st['size']>0&&(int)$st['comp_size']===0){$src->close();throw new Exception('Обнаружен подозрительный элемент архива.');}if((int)$st['comp_size']>0&&(int)$st['size']/(int)$st['comp_size']>200){$src->close();throw new Exception('Коэффициент распаковки слишком велик.');}}
   $zipPath=$out.'.zip';$dst=new ZipArchive();if($dst->open($zipPath,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true){$src->close();throw new Exception('Не удалось создать ZIP-архив.');}
   $work=sys_get_temp_dir().'/teyrix-zip-'.bin2hex(random_bytes(6));@mkdir($work,0700,true);
   for($i=0;$i<$src->numFiles;$i++){
