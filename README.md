@@ -8,6 +8,8 @@
 - Академия — `academy.php`: курсы, прогресс, тесты и печатные сертификаты.
 - Сообщество — `community.php` и `showcase.php`.
 - Инструменты — `tools.php`: сжатие изображений JPG/PNG/WebP в WebP с регулируемым качеством и генератор никнеймов.
+- Новости — `news.php`.
+- Статьи — `articles.php`.
 - Программы — `programs.php` и `program.php`.
 - Downloads — `downloads.php`: файлы публикует только администратор.
 - Игры — `games.php`.
