@@ -27,7 +27,8 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
  sc_out(array('works'=>$works,'frozen'=>$frozen,'weekly_leaders'=>isset($weekly['leaders'])?$weekly['leaders']:null,'closed'=>!!$frozen));
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')sc_out(array('error'=>'Метод не поддерживается.'),405);
-if(empty($_SESSION['teyrix_user']['id']))sc_out(array('error'=>'Для участия в TEYRIX SHOWCASE войдите или зарегистрируйтесь.','login_url'=>'/profile.php'),401);\n$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
+if(empty($_SESSION['teyrix_user']['id']))sc_out(array('error'=>'Для участия в TEYRIX SHOWCASE войдите или зарегистрируйтесь.','login_url'=>'/profile.php'),401);
+$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
 if($action==='create'){
  $lesson=isset($in['lesson_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['lesson_id']):'';
  $author=trim(strip_tags(isset($in['author'])?$in['author']:''));$title=trim(strip_tags(isset($in['title'])?$in['title']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
