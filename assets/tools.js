@@ -1,49 +1,16 @@
 (function(){
 'use strict';
-var file=document.getElementById('compress-file');
-var quality=document.getElementById('compress-quality');
-var qv=document.getElementById('quality-value');
-var compress=document.getElementById('compress-button');
-var status=document.getElementById('compress-status');
-var download=document.getElementById('compressed-download');
-if(quality){quality.addEventListener('input',function(){qv.textContent=quality.value+'%';download.hidden=true;});}
-if(file){file.addEventListener('change',function(){download.hidden=true;status.textContent=file.files&&file.files[0]?'Выбран файл: '+file.files[0].name:'';});}
-if(compress)compress.addEventListener('click',function(){
- var f=file.files&&file.files[0];if(!f){status.textContent='Сначала выберите изображение.';return;}
- if(!/^image\/(jpeg|png|webp)$/.test(f.type)){status.textContent='Поддерживаются JPG, PNG и WebP.';return;}
- if(!window.createImageBitmap){status.textContent='Браузер не поддерживает обработку изображений.';return;}
- status.textContent='Обрабатываем изображение…';compress.disabled=true;download.hidden=true;
- createImageBitmap(f).then(function(img){
-  var canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
-  var ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);img.close&&img.close();
-  canvas.toBlob(function(blob){
-   compress.disabled=false;
-   if(!blob){status.textContent='Не удалось сжать файл.';return;}
-   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
-   var out=URL.createObjectURL(blob);download.href=out;download.dataset.url=out;
-   download.download=(f.name.replace(/\.[^.]+$/,'')||'image')+'-teyrix.webp';
-   download.hidden=false;
-   var saved=f.size?Math.round((1-blob.size/f.size)*100):0;
-   status.textContent='Готово: '+(f.size/1024).toFixed(1)+' КБ → '+(blob.size/1024).toFixed(1)+' КБ ('+(saved>=0?'уменьшение на '+saved+'%':'увеличение размера')+'). Качество: '+quality.value+'%.';
-  },'image/webp',Number(quality.value)/100);
- }).catch(function(){compress.disabled=false;status.textContent='Не удалось прочитать изображение.';});
-});
+var file=document.getElementById('compress-file'),quality=document.getElementById('compress-quality'),qv=document.getElementById('quality-value'),compress=document.getElementById('compress-button'),status=document.getElementById('compress-status'),download=document.getElementById('compressed-download');
+function resetDownload(){download.hidden=true;if(download.dataset.url){URL.revokeObjectURL(download.dataset.url);delete download.dataset.url;}}
+if(quality)quality.addEventListener('input',function(){qv.textContent=quality.value+'%';resetDownload();});
+if(file)file.addEventListener('change',function(){resetDownload();var f=file.files&&file.files[0];status.textContent=f?'Выбран файл: '+f.name+' ('+(f.size/1048576).toFixed(1)+' МБ)':'';});
+function showBlob(blob,name,original){if(!blob||!blob.size)throw new Error('Сжатый файл не получен.');resetDownload();var url=URL.createObjectURL(blob);download.href=url;download.dataset.url=url;download.download=name;download.hidden=false;var delta=Math.round((1-blob.size/original)*100);status.textContent='Готово: '+(original/1048576).toFixed(2)+' МБ → '+(blob.size/1048576).toFixed(2)+' МБ. '+(delta>=0?'Размер уменьшен на '+delta+'%.':'Размер увеличился на '+Math.abs(delta)+'%.')+' Качество: '+quality.value+'%. Нажми «Скачать результат».';
+}
+function serverCompress(f){return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest(),fd=new FormData();fd.append('file',f);fd.append('quality',quality.value);xhr.open('POST','/api/v1/compress.php');xhr.responseType='json';xhr.upload.onprogress=function(e){if(e.lengthComputable)status.textContent='Загрузка: '+Math.round(e.loaded/e.total*100)+'%';};xhr.onload=function(){var d=xhr.response;if(xhr.status<200||xhr.status>=300||!d||!d.success){reject(new Error(d&&d.error?d.error:'Сервер не смог обработать файл (HTTP '+xhr.status+').'));return;}fetch(d.url,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('Не удалось получить сжатый файл.');return r.blob();}).then(function(blob){showBlob(blob,d.name,f.size);resolve();}).catch(reject);};xhr.onerror=function(){reject(new Error('Ошибка передачи файла. Проверь лимит загрузки на хостинге.'));};xhr.send(fd);});}
+function imageCompress(f){if(!window.createImageBitmap)return Promise.reject(new Error('Браузер не поддерживает обработку изображений.'));return createImageBitmap(f).then(function(img){var canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;var ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);if(img.close)img.close();return new Promise(function(resolve,reject){canvas.toBlob(function(blob){if(!blob){reject(new Error('Не удалось сжать изображение.'));return;}showBlob(blob,(f.name.replace(/\.[^.]+$/,'')||'image')+'-teyrix.webp',f.size);resolve();},'image/webp',Number(quality.value)/100);});});}
+if(compress)compress.addEventListener('click',function(){var f=file.files&&file.files[0];if(!f){status.textContent='Сначала выбери файл.';return;}if(f.size>512*1024*1024){status.textContent='Максимальный размер — 512 МБ.';return;}var ext=(f.name.split('.').pop()||'').toLowerCase(),isImage=/^image\/(jpeg|png|webp)$/.test(f.type)||['jpg','jpeg','png','webp'].indexOf(ext)>=0,isPdf=ext==='pdf'||f.type==='application/pdf',isArchive=['zip','tar','gz','tgz'].indexOf(ext)>=0;if(!isImage&&!isPdf&&!isArchive){status.textContent='Формат не поддерживается. Выбери JPG, PNG, WebP, PDF, ZIP, TAR или GZ.';return;}compress.disabled=true;resetDownload();status.textContent=isImage?'Обрабатываем изображение…':'Отправляем файл на сервер для сжатия…';var task=isImage?imageCompress(f):serverCompress(f);task.catch(function(e){status.textContent=e.message;}).then(function(){compress.disabled=false;},function(){compress.disabled=false;});});
 function clean(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Zа-яА-ЯёЁ0-9]/g,'').toLowerCase();}
-var nickButton=document.getElementById('nick-button');
-if(nickButton)nickButton.addEventListener('click',function(){
- var name=clean(document.getElementById('nick-name').value),surname=clean(document.getElementById('nick-surname').value);
- var birth=document.getElementById('nick-birth').value,stamp=birth?birth.replace(/-/g,'').slice(2):'';
- var out=document.getElementById('nick-results'),msg=document.getElementById('nick-status');out.innerHTML='';
- if(!name&&!surname&&!stamp){msg.textContent='Заполни хотя бы одно поле.';return;}
- var base=name||surname,parts=[];
- if(name&&surname)parts=[name+surname,name+'.'+surname,name+'_'+surname,name.slice(0,3)+surname,surname+name];
- if(name)parts=parts.concat([name,name+'_'+(stamp||'dev'),name+stamp,name.slice(0,3)+'_'+(stamp||'x')]);
- if(surname)parts=parts.concat([surname,surname+'_'+(stamp||'dev'),surname+stamp,surname.slice(0,3)+'_'+(stamp||'x')]);
- if(stamp)parts=parts.concat([base+stamp,'dev'+stamp,'x'+stamp]);
- var seen={};parts.forEach(function(v){v=v.replace(/^_+|_+$/g,'').replace(/_+/g,'_');if(!v||seen[v])return;seen[v]=true;
-  var b=document.createElement('button');b.type='button';b.className='nick-option';b.textContent=v;b.title='Нажми, чтобы скопировать';
-  b.addEventListener('click',function(){function done(){b.textContent='Скопировано: '+v;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done).catch(function(){msg.textContent='Не удалось скопировать автоматически: '+v;});}else{msg.textContent='Скопируй никнейм вручную: '+v;}});out.appendChild(b);
- });
- msg.textContent=out.children.length?'Готово! Нажми на понравившийся вариант, чтобы скопировать.':'Не удалось сформировать варианты. Проверь введённые данные.';
-});
+var nickButton=document.getElementById('nick-button'),generation=0;
+function copyText(value,button,msg){var done=function(){button.textContent='✓ СКОПИРОВАНО';msg.textContent='Никнейм '+value+' скопирован.';};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(done).catch(function(){fallback();});}else fallback();function fallback(){var input=document.createElement('textarea');input.value=value;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(input);if(ok)done();else msg.textContent='Не удалось скопировать автоматически. Выдели никнейм: '+value;}}
+if(nickButton)nickButton.addEventListener('click',function(){var name=clean(document.getElementById('nick-name').value),surname=clean(document.getElementById('nick-surname').value),birth=document.getElementById('nick-birth').value,stamp=birth?birth.replace(/-/g,'').slice(2):'',out=document.getElementById('nick-results'),msg=document.getElementById('nick-status');if(!name&&!surname&&!stamp){msg.textContent='Заполни хотя бы одно поле.';return;}generation++;var roots=[];if(name)roots.push(name);if(surname)roots.push(surname);if(name&&surname)roots.push(name+surname,surname+name,name.slice(0,3)+surname);if(stamp)roots.push(stamp);var tokens=['dev','byte','cyber','neo','pixel','core','fox','wolf','x','zero','vibe','nex'];var suffix=['x','_x','_dev','_pro','_neo','_jxr','_'+(stamp||'01'),String(100+Math.floor(Math.random()*890)),String(10+Math.floor(Math.random()*89))];var parts=[];roots.forEach(function(r){parts.push(r);tokens.forEach(function(t){parts.push(r+t,t+r);});suffix.forEach(function(t){parts.push(r+t);});});if(name&&surname){parts.push(name.slice(0,2)+surname.slice(-3),surname.slice(0,4)+name.slice(-2));}if(stamp){parts.push('user'+stamp,'neo'+stamp,'x'+stamp);}var unique=[],seen={};parts.forEach(function(v){v=v.replace(/_+/g,'_').replace(/^_|_$/g,'');if(v&&!seen[v]){seen[v]=1;unique.push(v);}});for(var i=unique.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=unique[i];unique[i]=unique[j];unique[j]=t;}var offset=(generation-1)*12;var selected=unique.slice(offset,offset+12);if(selected.length<12)selected=selected.concat(unique.slice(0,12-selected.length));out.innerHTML='';selected.forEach(function(v){var b=document.createElement('button');b.type='button';b.className='nick-option';b.textContent=v;b.title='Нажми, чтобы скопировать';b.addEventListener('click',function(){copyText(v,b,msg);});out.appendChild(b);});msg.textContent='Пакет №'+generation+'. Нажми на понравившийся ник — он скопируется. Нажми «Сгенерировать» ещё раз для новых вариантов.';});
 })();
