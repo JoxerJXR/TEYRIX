@@ -10,12 +10,12 @@ function sc_save($f,$d){return file_put_contents($f,json_encode($d,JSON_UNESCAPE
 function sc_out($d,$c=200){http_response_code($c);echo json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 function sc_clean_url($u){$u=trim((string)$u);return preg_match('~^(https?://|/uploads/)[^\s<>]{1,1000}$~i',$u)?$u:'';}
 function sc_images($values){$out=array();if(is_array($values))foreach(array_slice($values,0,3) as $v){$u=sc_clean_url($v);if($u)$out[]=$u;}return $out;}
-$data=sc_read($file);$visitor=session_id();
+$data=sc_read($file);$visitor=empty($_SESSION['teyrix_user']['id'])?'guest:'.session_id():'user:'.$_SESSION['teyrix_user']['id'];
 if($_SERVER['REQUEST_METHOD']==='GET'){
  $lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
  if($lesson==='')sc_out(array('error'=>'Не указан урок.'),422);
  $works=array_values(array_filter($data['works'],function($w)use($lesson){return isset($w['lesson_id'])&&$w['lesson_id']===$lesson;}));
- foreach($works as &$w){$w['likes']=isset($w['likes'])?$w['likes']:array();$w['comments']=isset($w['comments'])?$w['comments']:array();$w['liked']=in_array($visitor,$w['likes'],true);$w['likes_count']=count($w['likes']);}unset($w);
+ foreach($works as &$w){$w['likes']=isset($w['likes'])?$w['likes']:array();$w['comments']=isset($w['comments'])?$w['comments']:array();$w['liked']=in_array($visitor,$w['likes'],true);$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];$w['likes_count']=count($w['likes']);}unset($w);
  $now=new DateTime('now');$lessonDate=null;$lessonPath=dirname(__DIR__,2).'/data/lessons.json';
  if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson){$lessonDate=new DateTime(isset($l['created_at'])?$l['created_at']:'now');break;}}
  $frozen=isset($data['frozen'][$lesson])?$data['frozen'][$lesson]:null;
@@ -25,20 +25,20 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
  sc_out(array('works'=>$works,'frozen'=>$frozen,'weekly_leaders'=>isset($weekly['leaders'])?$weekly['leaders']:null,'closed'=>!!$frozen));
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')sc_out(array('error'=>'Метод не поддерживается.'),405);
-$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
+if(empty($_SESSION['teyrix_user']['id']))sc_out(array('error'=>'Для участия в TEYRIX SHOWCASE войдите или зарегистрируйтесь.','login_url'=>'/profile.php'),401);\n$in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
 if($action==='create'){
  $lesson=isset($in['lesson_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['lesson_id']):'';
  $author=trim(strip_tags(isset($in['author'])?$in['author']:''));$title=trim(strip_tags(isset($in['title'])?$in['title']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
  if(!$lesson||!$author||!$title||!$body)sc_out(array('error'=>'Заполните имя, название и описание работы.'),422);
  $lessonPath=dirname(__DIR__,2).'/data/lessons.json';$valid=false;if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson&&!empty($l['published'])){$valid=true;break;}}
  if(!$valid)sc_out(array('error'=>'Урок не найден или не опубликован.'),404);
- $id=bin2hex(random_bytes(6));$data['works'][]=array('id'=>$id,'lesson_id'=>$lesson,'owner_session'=>$visitor,'author'=>substr($author,0,60),'title'=>substr($title,0,120),'body'=>substr($body,0,5000),'images'=>sc_images(isset($in['images'])?$in['images']:array()),'created_at'=>date('c'),'likes'=>array(),'comments'=>array());
+ $id=bin2hex(random_bytes(6));$data['works'][]=array('id'=>$id,'lesson_id'=>$lesson,'owner_session'=>$visitor,'owner_user'=>$_SESSION['teyrix_user']['id'],'author'=>substr($author,0,60),'title'=>substr($title,0,120),'body'=>substr($body,0,5000),'images'=>sc_images(isset($in['images'])?$in['images']:array()),'created_at'=>date('c'),'likes'=>array(),'comments'=>array());
  if(!sc_save($file,$data))sc_out(array('error'=>'Не удалось сохранить работу.'),500);sc_out(array('success'=>true,'id'=>$id));
 }
 if($action==='like'){
  $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';
  foreach($data['works'] as &$w)if($w['id']===$id){
-  if(isset($w['owner_session'])&&$w['owner_session']===$visitor)sc_out(array('error'=>'Нельзя поставить лайк собственной работе.'),403);
+  if((isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'])||(isset($w['owner_session'])&&$w['owner_session']===$visitor))sc_out(array('error'=>'Нельзя поставить лайк собственной работе.'),403);
   if(!isset($w['likes']))$w['likes']=array();
   if(!in_array($visitor,$w['likes'],true)){$w['likes'][]=$visitor;$lessonId=$w['lesson_id'];if(!isset($data['weekly'][$lessonId]))$data['weekly'][$lessonId]=array('week'=>date('o-\\WW'),'likes'=>array(),'comments'=>array(),'leaders'=>null);if(!isset($data['weekly'][$lessonId]['likes'][$id]))$data['weekly'][$lessonId]['likes'][$id]=0;$data['weekly'][$lessonId]['likes'][$id]++;}
   else{$w['likes']=array_values(array_diff($w['likes'],array($visitor)));}
