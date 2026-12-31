@@ -7,6 +7,18 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -19,6 +31,18 @@ jobs:
           node-version: '20'
       - name: JavaScript syntax check
         run: for f in assets/*.js; do node --check "$f"; done
+      - name: MySQL migration smoke test (MariaDB 10.11)
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE teyrix_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE teyrix_test; CREATE TABLE users (id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL PRIMARY KEY) ENGINE=InnoDB; CREATE TABLE certificates (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB;"
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='users' AND column_name IN ('email_verified','email_verification_token','email_verification_expires')")" = "3"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='certificates' AND column_name='issued_by_admin'")" = "1"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name='practice_submissions'")" = "1"
       - name: Package deployable source archive
         run: git archive --format=zip --output=TEYRIX-site.zip HEAD
       - uses: actions/upload-artifact@v4
