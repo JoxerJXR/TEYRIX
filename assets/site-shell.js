@@ -22,5 +22,41 @@ function install(programs,custom){if(side)side.innerHTML=build(programs,custom);
 }
 fetch('/api/v1/content.php?type=navigation').then(function(r){return r.json();}).then(function(d){install(d.programs||[],d.items||[]);}).catch(function(){install([],[]);});
 if(!document.querySelector('.site-explore')){var footer=document.querySelector('.footer,.page-footer');if(footer){var explore=document.createElement('section');explore.className='site-explore';explore.innerHTML='<div class="page-kicker">TEYRIX / EXPLORE</div><h2>Продолжить изучение платформы</h2><div class="site-explore-grid">'+[['/lessons.php','Уроки','Практические инструкции и обучение.'],['/tools.php','Инструменты','Полезные инструменты для работы с файлами.'],['/programs.php','Программы','Каталог программ и загрузок.'],['/community.php','Сообщество','Работы, идеи и обсуждения участников.']].map(function(x){return '<a class="site-explore-card" href="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span><i>ОТКРЫТЬ →</i></a>';}).join('')+'</div>';footer.parentNode.insertBefore(explore,footer);}}
+
+/* Persistent radio navigation: load internal pages without destroying the audio context. */
+function runPageScripts(doc){
+ var scripts=Array.prototype.slice.call(doc.body.querySelectorAll('script'));
+ return scripts.reduce(function(chain,old){return chain.then(function(){
+  var src=old.getAttribute('src')||'';
+  if(src.indexOf('/assets/site-shell.js')!==-1||src.indexOf('/assets/radio.js')!==-1||old.type==='application/ld+json')return;
+  return new Promise(function(resolve){var s=document.createElement('script');Array.prototype.slice.call(old.attributes).forEach(function(a){s.setAttribute(a.name,a.value);});if(src){s.async=false;s.onload=resolve;s.onerror=resolve;s.src=new URL(src,doc.location.href).href;document.body.appendChild(s);}else{s.text=old.textContent;document.body.appendChild(s);resolve();}});
+ });},Promise.resolve());
+}
+function navigatePage(url,addHistory){
+ var target=new URL(url,location.href);if(target.origin!==location.origin)return Promise.resolve(false);
+ return fetch(target.href,{credentials:'same-origin',cache:'no-store',headers:{'X-TEYRIX-NAV':'1'}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(function(html){
+  var doc=new DOMParser().parseFromString(html,'text/html'),nextMain=doc.querySelector('main'),oldMain=document.querySelector('.internal-layout > main')||document.querySelector('main');
+  if(!nextMain||!oldMain){location.href=target.href;return false;}
+  oldMain.replaceWith(nextMain);
+  var oldFooter=document.querySelector('.footer,.page-footer'),newFooter=doc.querySelector('.footer,.page-footer');
+  if(oldFooter&&newFooter)oldFooter.replaceWith(newFooter);else if(oldFooter&&!newFooter)oldFooter.remove();else if(!oldFooter&&newFooter)document.body.appendChild(newFooter);
+  document.title=doc.title||document.title;
+  document.querySelectorAll('[data-teyrix-page-style]').forEach(function(n){n.remove();});
+  Array.prototype.slice.call(doc.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function(n){var href=n.getAttribute('href')||'';if(href.indexOf('/assets/site.css')!==-1)return;var c=n.cloneNode(true);c.setAttribute('data-teyrix-page-style','1');document.head.appendChild(c);});
+  path=target.pathname;
+  if(addHistory)history.pushState({teyrix:true},'',target.pathname+target.search+target.hash);
+  fetch('/api/v1/content.php?type=navigation',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(d){install(d.programs||[],d.items||[]);}).catch(function(){install([],[]);});
+  return runPageScripts(doc).then(function(){if(window.TEYRIXRadio)window.TEYRIXRadio.render();window.scrollTo(0,0);return true;});
+ }).catch(function(){location.href=target.href;return false;});
+}
+document.addEventListener('click',function(e){
+ var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
+ var u;try{u=new URL(a.href,location.href);}catch(_){return;}
+ if(u.origin!==location.origin||u.pathname.indexOf('/api/')===0||u.hash&&u.pathname===location.pathname)return;
+ if(a.getAttribute('href')==='#logout')return;
+ e.preventDefault();navigatePage(u.href,true);
+});
+window.addEventListener('popstate',function(){navigatePage(location.href,false);});
+
 var radioScript=document.createElement('script');radioScript.src='/assets/radio.js';radioScript.defer=true;document.body.appendChild(radioScript);
 })();
