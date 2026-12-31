@@ -1,0 +1,11 @@
+<?php
+$id=isset($_GET['id'])?trim((string)$_GET['id']):'';
+?><!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0d"><title>Курс — TEYRIX.RU</title><link rel="stylesheet" href="/assets/site.css"></head>
+<body><header class="topbar"><a class="brand" href="/"><img class="brand-wordmark" src="https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/text_teyrix.png" alt="TEYRIX.RU"></a><nav class="page-nav"><a href="/academy.php">АКАДЕМИЯ</a><a href="/lessons.php">УРОКИ</a><a href="/community.php">СООБЩЕСТВО</a><a href="/profile.php">ПРОФИЛЬ</a></nav></header>
+<main class="subpage"><a class="page-back" href="/academy.php">← КО ВСЕМ КУРСАМ</a><div id="course-content" class="cards"><article class="panel">Загружаем курс…</article></div></main><footer class="page-footer">© TEYRIX.RU</footer>
+<script>
+(function(){var id=<?php echo json_encode($id,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); ?>,root=document.getElementById('course-content');
+function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+fetch('/api/v1/content.php?type=courses&id='+encodeURIComponent(id),{credentials:'same-origin'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Курс не найден');return d;});}).then(function(d){var c=d.items&&d.items[0];if(!c)throw new Error('Курс не найден или не опубликован.');document.title=c.title+' — TEYRIX.RU';root.className='';root.innerHTML='';var article=node('article','panel content-full');article.appendChild(node('div','page-kicker','TEYRIX / ACADEMY'));article.appendChild(node('h1','',c.title));article.appendChild(node('p','subpage-intro',c.description||''));var body=node('div','rich-content');body.innerHTML=c.body||'';article.appendChild(body);var link=node('a','action-button','ПЕРЕЙТИ К УРОКАМ →');link.href='/lessons.php'+(c.program?'?program='+encodeURIComponent(c.program):'');article.appendChild(link);root.appendChild(article);}).catch(function(e){root.className='';root.innerHTML='';root.appendChild(node('article','panel','Курс не найден. '+e.message));});})();
+</script><script src="/assets/site-shell.js"></script></body></html>
