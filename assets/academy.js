@@ -46,7 +46,10 @@ function render(items){
    fetch('/api/v1/showcase.php?lesson='+encodeURIComponent(x.id)).then(function(r){return r.json();}).then(function(v){if(v.frozen){leaders.classList.add('frozen-leaders');leaders.innerHTML='<b>ПОСТОЯННЫЕ ЛИДЕРЫ SHOWCASE</b><div>♥ '+(v.frozen.likes?String(v.frozen.likes.title)+' — '+String(v.frozen.likes.author):'Пока нет победителя')+'</div><div>✎ '+(v.frozen.comments?String(v.frozen.comments.title)+' — '+String(v.frozen.comments.author):'Пока нет победителя')+'</div>';}else if(v.weekly_leaders){leaders.textContent='Лидеры прошлой недели: '+((v.weekly_leaders.likes&&v.weekly_leaders.likes.title)||'—')+' / '+((v.weekly_leaders.comments&&v.weekly_leaders.comments.title)||'—');}else leaders.textContent='Стань первым лидером TEYRIX SHOWCASE!';}).catch(function(){leaders.textContent='';});
    quizBlock(x,card);startRatings();
   }
-  open.addEventListener('click',function(){location.href='/lesson.php?id='+encodeURIComponent(x.id);});
+  var lessonUrl='/lesson.php?id='+encodeURIComponent(x.id);card.setAttribute('role','link');card.tabIndex=0;card.style.cursor='pointer';
+  open.addEventListener('click',function(){location.href=lessonUrl;});
+  card.addEventListener('click',function(e){if(e.target.closest('button,a,input,textarea,select,label'))return;location.href=lessonUrl;});
+  card.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target===card){e.preventDefault();location.href=lessonUrl;}});
   root.appendChild(card);if(lessonId)openLesson();
  });
 }
