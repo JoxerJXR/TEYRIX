@@ -12,7 +12,7 @@ function sc_clean_url($u){$u=trim((string)$u);return preg_match('~^(https?://|/u
 function sc_images($values){$out=array();if(is_array($values))foreach(array_slice($values,0,3) as $v){$u=sc_clean_url($v);if($u)$out[]=$u;}return $out;}
 function sc_add_months_clamped($date,$months){$year=(int)$date->format('Y');$month=(int)$date->format('n')+(int)$months;$year+=(int)floor(($month-1)/12);$month=(($month-1)%12)+1;$day=(int)$date->format('j');$last=(int)date('t',strtotime(sprintf('%04d-%02d-01',$year,$month)));$day=min($day,$last);return new DateTime(sprintf('%04d-%02d-%02d %s',$year,$month,$day,$date->format('H:i:s')),$date->getTimezone());}
 $data=sc_read($file);
-if(!is_file($file)&&empty($data['works'])){
+if(empty($data['demo_seeded'])&&empty($data['works'])){
  $data['works']=array(
   array('id'=>'demo-work-01','lesson_id'=>'demo-lesson-01','author'=>'Команда TEYRIX','title'=>'Первая афиша на слоях','body'=>'Демонстрационная работа: фон, заголовок и изображение размещены на отдельных слоях. В дальнейшем здесь появятся реальные проекты участников.','images'=>array(),'created_at'=>date('c',time()-3600*24*4),'likes'=>array(),'comments'=>array()),
   array('id'=>'demo-work-02','lesson_id'=>'demo-lesson-02','author'=>'Команда TEYRIX','title'=>'Модель настольной лампы','body'=>'Учебный пример сборки простого объекта из примитивов с аккуратными пропорциями и понятными именами объектов.','images'=>array(),'created_at'=>date('c',time()-3600*24*3),'likes'=>array(),'comments'=>array()),
@@ -20,6 +20,7 @@ if(!is_file($file)&&empty($data['works'])){
   array('id'=>'demo-work-04','lesson_id'=>'demo-lesson-04','author'=>'Команда TEYRIX','title'=>'Небольшой монтаж','body'=>'Демонстрация последовательности из нескольких кадров, музыкальной дорожки и титра.','images'=>array(),'created_at'=>date('c',time()-3600*24),'likes'=>array(),'comments'=>array()),
   array('id'=>'demo-work-05','lesson_id'=>'demo-lesson-05','author'=>'Команда TEYRIX','title'=>'Предметный 3D-рендер','body'=>'Пример сцены с материалом, плоскостью, мягким источником света и камерой.','images'=>array(),'created_at'=>date('c'),'likes'=>array(),'comments'=>array())
  );
+ $data['demo_seeded']=true;
  sc_save($file,$data);
 }
 require_once __DIR__.'/db.php';$platformDb=teyrix_db();$visitor=empty($_SESSION['teyrix_user']['id'])?'guest:'.session_id():'user:'.$_SESSION['teyrix_user']['id'];
