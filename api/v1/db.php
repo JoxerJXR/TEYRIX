@@ -10,7 +10,7 @@ function teyrix_db(){
  $dsn='mysql:host='.$host.';dbname='.$name.';charset=utf8mb4';
  try{$pdo=new PDO($dsn,$user,$pass,array(PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false));return $pdo;}catch(Exception $e){error_log('TEYRIX MySQL connection failed: '.$e->getMessage());return null;}
 }
-function teyrix_db_json($data,$status){http_response_code($status);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
+function teyrix_db_json($data,$status){http_response_code($status);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');$json=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE|JSON_PARTIAL_OUTPUT_ON_ERROR);if($json===false||$json===''){$json='{"error":"Не удалось сформировать JSON-ответ сервера."}';}echo $json;exit;}
 function teyrix_db_user(){return isset($_SESSION['teyrix_user']['id'])?$_SESSION['teyrix_user']:null;}
 function teyrix_db_level($xp){return max(1,(int)floor(sqrt(max(0,(int)$xp)/100))+1);}
 function teyrix_db_award($pdo,$uid,$key,$xp,$ref){
