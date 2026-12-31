@@ -30,7 +30,7 @@ function render(items){
   var card=el('article','lesson-card panel lesson-preview');
   var im=el('img','lesson-cover');im.src=x.image||'https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png';im.alt=x.title;card.appendChild(im);
   card.appendChild(el('h2','',x.title));
-  var plain=document.createElement('div');plain.innerHTML=x.excerpt||x.body||'';var summary=(plain.textContent||plain.innerText||'').replace(/\\s+/g,' ').trim();
+  var plain=document.createElement('div');plain.innerHTML=x.excerpt||x.body||'';var summary=(plain.textContent||plain.innerText||'').replace(/\s+/g,' ').trim();
   card.appendChild(el('p','lesson-excerpt',summary.slice(0,240)+(summary.length>240?'…':'')));
   var open=el('button','action-button lesson-open','ОТКРЫТЬ ПОЛНЫЙ УРОК');open.type='button';card.appendChild(open);
   var expanded=false;
