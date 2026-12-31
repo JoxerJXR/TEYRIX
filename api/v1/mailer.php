@@ -18,7 +18,7 @@ function teyrix_smtp_command($fp, $command, $codes) {
     if (fwrite($fp, $command . "\r\n") === false) throw new RuntimeException('SMTP write failed');
     return teyrix_smtp_expect($fp, $codes);
 }
-function teyrix_send_mail($to, $subject, $html, $plain) {
+function teyrix_send_mail($to, $subject, $html, $plain, $replyTo = '') {
     $file = dirname(__DIR__, 2) . '/data/mail-config.php';
     if (!is_file($file)) { error_log('TEYRIX SMTP: mail-config.php is missing'); return false; }
     $cfg = require $file;
@@ -52,6 +52,7 @@ function teyrix_send_mail($to, $subject, $html, $plain) {
         $safeName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
         $body = 'From: ' . $safeName . ' <' . $from . ">\r\n";
         $body .= 'To: <' . $to . ">\r\n";
+        if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $body .= 'Reply-To: <' . $replyTo . ">\r\n";
         $body .= 'Subject: ' . $encodedSubject . "\r\n";
         $body .= "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" . $boundary . "\"\r\n";
         $body .= "\r\n--" . $boundary . "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($plain));
