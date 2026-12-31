@@ -19,3 +19,11 @@ jobs:
           node-version: '20'
       - name: JavaScript syntax check
         run: for f in assets/*.js; do node --check "$f"; done
+      - name: Package deployable source archive
+        run: git archive --format=zip --output=TEYRIX-site.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEYRIX-site
+          path: TEYRIX-site.zip
+          if-no-files-found: error
+          retention-days: 14
