@@ -37,11 +37,12 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE teyrix_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE teyrix_test; CREATE TABLE users (id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL PRIMARY KEY) ENGINE=InnoDB; CREATE TABLE certificates (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, public_id CHAR(32) NOT NULL UNIQUE, user_id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL, lesson_id VARCHAR(100) NOT NULL, lesson_title VARCHAR(255) NOT NULL, recipient_name VARCHAR(120) NOT NULL, issued_at DATETIME NOT NULL, revoked_at DATETIME NULL, UNIQUE KEY uq_user_lesson_cert(user_id,lesson_id), INDEX idx_cert_issued(issued_at), CONSTRAINT fk_cert_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB;"
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
-          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_certificates_repair.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_certificates_repair.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
           test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='users' AND column_name IN ('email_verified','email_verification_token','email_verification_expires')")" = "3"
           test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='certificates' AND column_name IN ('public_id','user_id','lesson_id','lesson_title','recipient_name','issued_at','revoked_at','issued_by_admin')")" = "8"
