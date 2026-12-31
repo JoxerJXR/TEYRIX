@@ -12,7 +12,7 @@ function teyrix_db(){
 }
 function teyrix_db_json($data,$status){http_response_code($status);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');$json=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE|JSON_PARTIAL_OUTPUT_ON_ERROR);if($json===false||$json===''){$json='{"error":"Не удалось сформировать JSON-ответ сервера."}';}echo $json;exit;}
 function teyrix_db_user(){return isset($_SESSION['teyrix_user']['id'])?$_SESSION['teyrix_user']:null;}
-function teyrix_db_level($xp){return max(1,(int)floor(sqrt(max(0,(int)$xp)/100))+1);}
+function teyrix_db_level($xp){return min(666,max(1,(int)floor(sqrt(max(0,(int)$xp)/100))+1));}
 function teyrix_db_award($pdo,$uid,$key,$xp,$ref){
  $q=$pdo->prepare('INSERT IGNORE INTO xp_events(user_id,event_key,xp,reference_id,created_at) VALUES(?,?,?,?,NOW())');$q->execute(array($uid,$key,(int)$xp,(string)$ref));
  if(!$q->rowCount())return false;
