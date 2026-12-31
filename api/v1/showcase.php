@@ -30,7 +30,7 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
  if(isset($_GET['feed'])&&$_GET['feed']==='1'){$feed=$data['works'];usort($feed,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});$feed=array_slice($feed,0,40);foreach($feed as &$w){$w['likes_count']=isset($w['likes'])?count($w['likes']):0;$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];}unset($w);sc_out(array('works'=>$feed));}
  $lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
  if($lesson==='')sc_out(array('error'=>'Не указан урок.'),422);
- $works=array_values(array_filter($data['works'],function($w)use($lesson){return isset($w['lesson_id'])&&$w['lesson_id']===$lesson;}));
+ $works=array_values(array_filter($data['works'],function($w)use($lesson){return isset($w['lesson_id'])&&$w['lesson_id']===$lesson;}));usort($works,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});
  foreach($works as &$w){$w['likes']=isset($w['likes'])?$w['likes']:array();$w['comments']=isset($w['comments'])?$w['comments']:array();$w['liked']=in_array($visitor,$w['likes'],true);$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];$w['likes_count']=count($w['likes']);}unset($w);
  $now=new DateTime('now');$lessonDate=null;$lessonPath=dirname(__DIR__,2).'/data/lessons.json';
  if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson){$lessonDate=new DateTime(isset($l['created_at'])?$l['created_at']:'now');break;}}
