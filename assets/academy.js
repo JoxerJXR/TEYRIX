@@ -1,5 +1,5 @@
 (function(){
-var root=document.getElementById('lesson-list'),slug=window.TEYRIX_PROGRAM_SLUG||'',completed={},logged=false,ratingsStarted=false;if(root&&!slug)root.hidden=true;
+var root=document.getElementById('lesson-list'),slug=window.TEYRIX_PROGRAM_SLUG||'',lessonId=window.TEYRIX_LESSON_ID||'',completed={},logged=false,ratingsStarted=false;if(root&&!slug&&!lessonId)root.hidden=true;
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function link(url,label,cls){var a=el('a',cls,label);a.href=url;return a;}
 function startRatings(){if(ratingsStarted)return;ratingsStarted=true;var s=document.createElement('script');s.src='/assets/ratings.js';document.body.appendChild(s);}
@@ -25,7 +25,7 @@ wrap.appendChild(form);card.appendChild(wrap);
 }
 function render(items){
  root.innerHTML='';
- if(!items.length){root.innerHTML='<article class="panel demo-placeholder"><img class="demo-image" src="https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png" alt="Пример урока"><h2>Пример урока</h2><p>Здесь будет краткое описание урока. Нажми на карточку, чтобы открыть полный материал.</p></article>';return;}
+ if(!items.length){if(lessonId){root.textContent='Урок не найден или ещё не опубликован.';return;}root.innerHTML='<article class="panel demo-placeholder"><img class="demo-image" src="https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png" alt="Пример урока"><h2>Пример урока</h2><p>Здесь будет краткое описание урока. Нажми «Открыть полный урок», чтобы перейти на отдельную страницу.</p></article>';return;}
  items.forEach(function(x){
   var card=el('article','lesson-card panel lesson-preview');
   var im=el('img','lesson-cover');im.src=x.image||'https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png';im.alt=x.title;card.appendChild(im);
@@ -46,10 +46,9 @@ function render(items){
    fetch('/api/v1/showcase.php?lesson='+encodeURIComponent(x.id)).then(function(r){return r.json();}).then(function(v){if(v.frozen){leaders.classList.add('frozen-leaders');leaders.innerHTML='<b>ПОСТОЯННЫЕ ЛИДЕРЫ SHOWCASE</b><div>♥ '+(v.frozen.likes?String(v.frozen.likes.title)+' — '+String(v.frozen.likes.author):'Пока нет победителя')+'</div><div>✎ '+(v.frozen.comments?String(v.frozen.comments.title)+' — '+String(v.frozen.comments.author):'Пока нет победителя')+'</div>';}else if(v.weekly_leaders){leaders.textContent='Лидеры прошлой недели: '+((v.weekly_leaders.likes&&v.weekly_leaders.likes.title)||'—')+' / '+((v.weekly_leaders.comments&&v.weekly_leaders.comments.title)||'—');}else leaders.textContent='Стань первым лидером TEYRIX SHOWCASE!';}).catch(function(){leaders.textContent='';});
    quizBlock(x,card);startRatings();
   }
-  open.addEventListener('click',openLesson);
-  card.addEventListener('click',function(e){if(e.target===card||e.target===im||e.target.tagName==='H2'||e.target.classList.contains('lesson-excerpt'))openLesson();});
-  root.appendChild(card);
+  open.addEventListener('click',function(){location.href='/lesson.php?id='+encodeURIComponent(x.id);});
+  root.appendChild(card);if(lessonId)openLesson();
  });
 }
-Promise.all([loadProgress(),fetch('/api/v1/content.php?type=lessons'+(slug?'&program='+encodeURIComponent(slug):'')).then(function(r){return r.json();})]).then(function(v){render(v[1].items||[]);if(!logged){var note=el('p','admin-note','Войди в аккаунт, чтобы сохранять прогресс, проходить тесты и получать сертификаты. ');note.appendChild(link('/profile.php','Войти / зарегистрироваться ↗'));root.before(note);}}).catch(function(){root.textContent='Не удалось загрузить уроки.';});
+Promise.all([loadProgress(),fetch('/api/v1/content.php?type=lessons'+(slug?'&program='+encodeURIComponent(slug):'')+(lessonId?'&id='+encodeURIComponent(lessonId):'')).then(function(r){return r.json();})]).then(function(v){render(v[1].items||[]);if(!logged){var note=el('p','admin-note','Войди в аккаунт, чтобы сохранять прогресс, проходить тесты и получать сертификаты. ');note.appendChild(link('/profile.php','Войти / зарегистрироваться ↗'));root.before(note);}}).catch(function(){root.textContent='Не удалось загрузить уроки.';});
 })();
