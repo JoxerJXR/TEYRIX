@@ -70,7 +70,7 @@ $seedItems['game']=array(
 );
 $seedStatusPath=$dir.'/demo-seed-status.json';$seedStatus=read_json_file($seedStatusPath,array());
 foreach($seedItems as $kind=>$defaults){
- if(empty($items[$kind])&&empty($seedStatus[$kind])){$items[$kind]=$defaults;$seedStatus[$kind]=true;save_json_file($files[$kind],$items[$kind]);}
+ if(empty($seedStatus[$kind])){$existing=array();foreach($items[$kind] as $entry)if(isset($entry['id']))$existing[]=(string)$entry['id'];foreach($defaults as $entry)if(!in_array((string)$entry['id'],$existing,true))$items[$kind][]=$entry;$seedStatus[$kind]=true;save_json_file($files[$kind],$items[$kind]);}
 }
 save_json_file($seedStatusPath,$seedStatus);
 
