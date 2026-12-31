@@ -173,3 +173,34 @@ img,video,iframe{max-width:100%}.internal-layout{min-width:0}.internal-layout>ma
 /* Header account action */
 .site-auth-action{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:10px 15px;border:1px solid #ed252d;background:#ed252d;color:#fff!important;font:600 11px Oswald,sans-serif;letter-spacing:1.2px;white-space:nowrap;transition:.2s}.site-auth-action:hover{background:#a9151d;border-color:#ff4b52}
 @media(max-width:700px){.site-auth-action{padding:8px 10px;font-size:10px}}
+
+/* TEYRIX: сетки каталогов и пагинация */
+.cards,.lesson-directions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.program-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.program-row{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.program-row>a{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center}
+.program-row img{width:112px;height:100px}
+.content-rating{margin-top:auto}
+.teyrix-pagination{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:24px auto 10px}
+.teyrix-pagination button{background:#17191d;color:#eee;border:1px solid #555;padding:9px 13px;cursor:pointer;font:600 12px Oswald,sans-serif}
+.teyrix-pagination button[aria-current="page"]{background:#ed252d;border-color:#ed252d}
+.teyrix-pagination button:disabled{opacity:.35;cursor:not-allowed}
+.teyrix-radio-player{position:fixed;left:0;right:0;bottom:0;z-index:999;background:#090a0df5;border-top:1px solid #ed252d;box-shadow:0 -8px 30px #0009;display:flex;align-items:center;gap:14px;padding:10px 18px;min-height:68px}
+.teyrix-radio-player[hidden]{display:none}
+.teyrix-radio-player .radio-now{min-width:0;flex:1}
+.teyrix-radio-player strong{display:block;font:600 14px Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teyrix-radio-player small{color:#999;font:10px Oswald,sans-serif}
+.teyrix-radio-player button{background:#202226;border:1px solid #555;color:#fff;padding:9px 12px;cursor:pointer}
+.teyrix-radio-player input{width:100px;accent-color:#ed252d}
+.teyrix-radio-player .radio-stop{background:#ed252d;border-color:#ed252d}
+.radio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.radio-station{background:#15171b;border:1px solid #393b40;padding:17px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.radio-station strong{font:600 17px Oswald,sans-serif}
+.radio-station small{display:block;color:#999;margin-top:5px}
+.radio-station button{background:#ed252d;color:#fff;border:0;padding:10px 14px;cursor:pointer}
+.tools-grid.tools-grid-expanded{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tool-card textarea{width:100%;min-height:90px;background:#090a0d;color:#fff;border:1px solid #555;padding:10px}
+.tool-output{background:#090a0d;border:1px solid #444;color:#d9d9d9;padding:10px;overflow-wrap:anywhere;white-space:pre-wrap;min-height:38px;margin-top:10px}
+@media(max-width:700px){.cards,.lesson-directions,.program-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.program-row>a{grid-template-columns:1fr}.program-row img{width:100%;height:110px}.radio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teyrix-radio-player{gap:7px;padding:8px}.teyrix-radio-player input{width:65px}.teyrix-radio-player button{padding:8px}.teyrix-radio-player .radio-now{max-width:35vw}.tools-grid.tools-grid-expanded{grid-template-columns:1fr}}
+@media(max-width:390px){.radio-grid{grid-template-columns:1fr}.teyrix-radio-player small{display:none}}
+body{padding-bottom:0}
