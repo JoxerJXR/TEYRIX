@@ -13,7 +13,7 @@ function sc_images($values){$out=array();if(is_array($values))foreach(array_slic
 function sc_add_months_clamped($date,$months){$year=(int)$date->format('Y');$month=(int)$date->format('n')+(int)$months;$year+=(int)floor(($month-1)/12);$month=(($month-1)%12)+1;$day=(int)$date->format('j');$last=(int)date('t',strtotime(sprintf('%04d-%02d-01',$year,$month)));$day=min($day,$last);return new DateTime(sprintf('%04d-%02d-%02d %s',$year,$month,$day,$date->format('H:i:s')),$date->getTimezone());}
 $data=sc_read($file);require_once __DIR__.'/db.php';$platformDb=teyrix_db();$visitor=empty($_SESSION['teyrix_user']['id'])?'guest:'.session_id():'user:'.$_SESSION['teyrix_user']['id'];
 if($_SERVER['REQUEST_METHOD']==='GET'){
- if(isset($_GET['feed'])&&$_GET['feed']==='1'){$feed=$data['works'];usort($feed,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});$feed=array_slice($feed,0,40);foreach($feed as &$w){$w['likes_count']=isset($w['likes'])?count($w['likes']):0;}unset($w);sc_out(array('works'=>$feed));}
+ if(isset($_GET['feed'])&&$_GET['feed']==='1'){$feed=$data['works'];usort($feed,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});$feed=array_slice($feed,0,40);foreach($feed as &$w){$w['likes_count']=isset($w['likes'])?count($w['likes']):0;$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];}unset($w);sc_out(array('works'=>$feed));}
  $lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
  if($lesson==='')sc_out(array('error'=>'Не указан урок.'),422);
  $works=array_values(array_filter($data['works'],function($w)use($lesson){return isset($w['lesson_id'])&&$w['lesson_id']===$lesson;}));
@@ -30,6 +30,7 @@ if($_SERVER['REQUEST_METHOD']!=='POST')sc_out(array('error'=>'Метод не п
 if(empty($_SESSION['teyrix_user']['id']))sc_out(array('error'=>'Для участия в TEYRIX SHOWCASE войдите или зарегистрируйтесь.','login_url'=>'/profile.php'),401);
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
 if($action==='create'){
+ if(!teyrix_rate_allow('showcase-create:'.$_SESSION['teyrix_user']['id'],8,3600))sc_out(array('error'=>'Слишком много публикаций. Попробуйте позже.'),429);
  $lesson=isset($in['lesson_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['lesson_id']):'';
  $author=trim(strip_tags(isset($in['author'])?$in['author']:''));$title=trim(strip_tags(isset($in['title'])?$in['title']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
  if(!$lesson||!$author||!$title||!$body)sc_out(array('error'=>'Заполните имя, название и описание работы.'),422);
@@ -37,6 +38,29 @@ if($action==='create'){
  if(!$valid)sc_out(array('error'=>'Урок не найден или не опубликован.'),404);
  $id=bin2hex(random_bytes(6));$data['works'][]=array('id'=>$id,'lesson_id'=>$lesson,'owner_session'=>$visitor,'owner_user'=>$_SESSION['teyrix_user']['id'],'author'=>substr($author,0,60),'title'=>substr($title,0,120),'body'=>substr($body,0,5000),'images'=>sc_images(isset($in['images'])?$in['images']:array()),'created_at'=>date('c'),'likes'=>array(),'comments'=>array());
  if(!sc_save($file,$data))sc_out(array('error'=>'Не удалось сохранить работу.'),500);if($platformDb){try{teyrix_db_award($platformDb,$_SESSION['teyrix_user']['id'],'showcase_work',35,$id);teyrix_db_check_achievements($platformDb,$_SESSION['teyrix_user']['id']);}catch(Exception $e){error_log('TEYRIX Showcase XP: '.$e->getMessage());}}sc_out(array('success'=>true,'id'=>$id));
+}
+if($action==='update'){
+ $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';
+ $title=trim(strip_tags(isset($in['title'])?$in['title']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
+ if($title===''||$body==='')sc_out(array('error'=>'Заполните название и описание работы.'),422);
+ if(strlen($title)>120||strlen($body)>5000)sc_out(array('error'=>'Превышена допустимая длина текста.'),422);
+ foreach($data['works'] as &$w)if(isset($w['id'])&&$w['id']===$id){
+  if(empty($w['owner_user'])||$w['owner_user']!==$_SESSION['teyrix_user']['id'])sc_out(array('error'=>'Редактировать можно только собственную работу.'),403);
+  $w['title']=$title;$w['body']=$body;
+  if(isset($in['images'])&&is_array($in['images']))$w['images']=sc_images($in['images']);
+  $w['updated_at']=date('c');$ok=sc_save($file,$data);unset($w);if(!$ok)sc_out(array('error'=>'Не удалось сохранить изменения.'),500);sc_out(array('success'=>true));
+ }unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
+}
+if($action==='delete'){
+ $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';$found=false;$lessonId='';
+ foreach($data['works'] as $i=>$w)if(isset($w['id'])&&$w['id']===$id){
+  if(empty($w['owner_user'])||$w['owner_user']!==$_SESSION['teyrix_user']['id'])sc_out(array('error'=>'Удалить можно только собственную работу.'),403);
+  $lessonId=isset($w['lesson_id'])?$w['lesson_id']:'';array_splice($data['works'],$i,1);$found=true;break;
+ }
+ if(!$found)sc_out(array('error'=>'Работа не найдена.'),404);
+ if($lessonId!==''&&isset($data['weekly'][$lessonId])){unset($data['weekly'][$lessonId]['likes'][$id],$data['weekly'][$lessonId]['comments'][$id]);}
+ if(!sc_save($file,$data))sc_out(array('error'=>'Не удалось удалить работу.'),500);
+ sc_out(array('success'=>true));
 }
 if($action==='like'){
  $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';
@@ -49,6 +73,7 @@ if($action==='like'){
  }unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
 }
 if($action==='comment'){
+ if(!teyrix_rate_allow('showcase-comment:'.$_SESSION['teyrix_user']['id'],30,3600))sc_out(array('error'=>'Слишком много комментариев. Попробуйте позже.'),429);
  $id=isset($in['work_id'])?preg_replace('/[^a-zA-Z0-9_-]/','',$in['work_id']):'';$author=trim(strip_tags(isset($in['author'])?$in['author']:''));$body=trim(strip_tags(isset($in['body'])?$in['body']:''));
  if(!$author||!$body)sc_out(array('error'=>'Укажите имя и комментарий.'),422);
  foreach($data['works'] as &$w)if($w['id']===$id){if(!isset($w['comments']))$w['comments']=array();$w['comments'][]=array('author'=>substr($author,0,60),'body'=>substr($body,0,1500),'images'=>sc_images(isset($in['images'])?$in['images']:array()),'created_at'=>date('c'));$lessonId=$w['lesson_id'];if(!isset($data['weekly'][$lessonId]))$data['weekly'][$lessonId]=array('week'=>date('o-\\WW'),'likes'=>array(),'comments'=>array(),'leaders'=>null);if(!isset($data['weekly'][$lessonId]['comments'][$id]))$data['weekly'][$lessonId]['comments'][$id]=0;$data['weekly'][$lessonId]['comments'][$id]++;$ok=sc_save($file,$data);unset($w);if(!$ok)sc_out(array('error'=>'Не удалось сохранить комментарий.'),500);if($platformDb){try{teyrix_db_award($platformDb,$_SESSION['teyrix_user']['id'],'showcase_comment',5,$id.'_'.bin2hex(random_bytes(4)));teyrix_db_check_achievements($platformDb,$_SESSION['teyrix_user']['id']);}catch(Exception $e){error_log('TEYRIX comment XP: '.$e->getMessage());}}sc_out(array('success'=>true));}unset($w);sc_out(array('error'=>'Работа не найдена.'),404);
