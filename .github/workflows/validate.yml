@@ -38,11 +38,14 @@ jobs:
           mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE teyrix_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE teyrix_test; CREATE TABLE users (id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL PRIMARY KEY) ENGINE=InnoDB; CREATE TABLE certificates (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB;"
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
           mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
           test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='users' AND column_name IN ('email_verified','email_verification_token','email_verification_expires')")" = "3"
           test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='certificates' AND column_name='issued_by_admin'")" = "1"
           test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name='practice_submissions'")" = "1"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name='password_resets'")" = "1"
       - name: Package deployable source archive
         run: git archive --format=zip --output=TEYRIX-site.zip HEAD
       - uses: actions/upload-artifact@v4
