@@ -35,7 +35,7 @@ function render(items){
   var open=el('button','action-button lesson-open','ОТКРЫТЬ ПОЛНЫЙ УРОК');open.type='button';card.appendChild(open);
   var expanded=false;
   function openLesson(){
-   if(expanded){return;}expanded=true;card.classList.remove('lesson-preview');card.classList.add('lesson-expanded');open.remove();
+   if(expanded){return;}expanded=true;document.title=x.title+' — TEYRIX.RU';var pageTitle=document.querySelector('.subpage > h1');if(pageTitle)pageTitle.textContent=x.title;card.classList.remove('lesson-preview');card.classList.add('lesson-expanded');open.remove();
    var body=el('div','rich-content');body.innerHTML=x.body||'';card.appendChild(body);
    if(x.youtube)card.appendChild(link(x.youtube,'Открыть видео на YouTube ↗','lesson-video'));
    var rating=el('div','content-rating');rating.setAttribute('data-rating-kind','lesson');rating.setAttribute('data-rating-id',x.id);card.appendChild(rating);
