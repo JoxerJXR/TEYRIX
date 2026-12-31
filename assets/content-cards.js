@@ -3,7 +3,7 @@ var root=document.querySelector('[data-content-catalog]');if(!root)return;
 var type=root.getAttribute('data-content-catalog'),id=new URLSearchParams(location.search).get('id')||'';
 function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function link(url,label,cls){var a=el('a',cls,label);a.href=url;return a;}
-function readText(html){var n=document.createElement('div');n.innerHTML=html||'';return (n.textContent||'').replace(/\\s+/g,' ').trim();}
+function readText(html){var n=document.createElement('div');n.innerHTML=html||'';return (n.textContent||'').replace(/\s+/g,' ').trim();}
 fetch('/api/v1/content.php?type='+encodeURIComponent(type)+(id?'&id='+encodeURIComponent(id):''),{credentials:'same-origin'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Ошибка загрузки');return d;});}).then(function(d){
  var items=d.items||[];root.innerHTML='';
  if(!items.length){root.appendChild(el('article','panel','Материалы пока не опубликованы.'));return;}
