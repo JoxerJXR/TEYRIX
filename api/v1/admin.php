@@ -21,14 +21,14 @@ if($action==='migrate_legacy_users'){
   foreach($users as $legacy){
    $id=isset($legacy['id'])?(string)$legacy['id']:'';$username=trim(isset($legacy['username'])?(string)$legacy['username']:'');$email=strtolower(trim(isset($legacy['email'])?(string)$legacy['email']:''));
    $hash=isset($legacy['password_hash'])?(string)$legacy['password_hash']:'';
-   if($id===''||strlen($id)>48||$username===''||strlen($username)>32||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>190||$hash===''||strlen($hash)>255){$skipped++;continue;}
+   if($id===''||strlen($id)>48||$username===''||strlen($username)>32||!preg_match('/^[a-zA-Zа-яА-ЯёЁ0-9_.-]+$/u',$username)||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>190||$hash===''||strlen($hash)>255){$skipped++;continue;}
    $q=$pdo->prepare('SELECT id FROM users WHERE id=? OR username=? OR email=?');$q->execute(array($id,$username,$email));$matches=$q->fetchAll(PDO::FETCH_COLUMN);
    $conflict=false;$same=false;foreach($matches as $match){if((string)$match===$id)$same=true;else $conflict=true;}
    if($conflict){$skipped++;continue;}
    $verified=isset($legacy['email_verified'])?((int)$legacy['email_verified']?1:0):1;
    $role=isset($legacy['role'])&&in_array($legacy['role'],array('user','moderator'),true)?$legacy['role']:'user';
    $display=trim(isset($legacy['display_name'])?(string)$legacy['display_name']:$username);if($display==='')$display=$username;
-   $bio=isset($legacy['bio'])?(string)$legacy['bio']:'';$website=isset($legacy['website'])?(string)$legacy['website']:'';$avatar=isset($legacy['avatar'])?(string)$legacy['avatar']:'';
+   $bio=isset($legacy['bio'])?(string)$legacy['bio']:'';$website=isset($legacy['website'])?(string)$legacy['website']:'';$avatar=isset($legacy['avatar'])?(string)$legacy['avatar']:'';if(function_exists('mb_substr')){$display=mb_substr($display,0,60,'UTF-8');$website=mb_substr($website,0,500,'UTF-8');$avatar=mb_substr($avatar,0,500,'UTF-8');}else{$display=substr($display,0,60);$website=substr($website,0,500);$avatar=substr($avatar,0,500);}
    $createdTs=isset($legacy['created_at'])?strtotime($legacy['created_at']):false;$created=$createdTs?date('Y-m-d H:i:s',$createdTs):date('Y-m-d H:i:s');
    $updatedTs=isset($legacy['updated_at'])?strtotime($legacy['updated_at']):false;$updatedAt=$updatedTs?date('Y-m-d H:i:s',$updatedTs):null;
    if($same){$q=$pdo->prepare('UPDATE users SET username=?,email=?,password_hash=?,email_verified=?,role=?,display_name=?,bio=?,website=?,avatar=?,created_at=?,updated_at=? WHERE id=?');$q->execute(array($username,$email,$hash,$verified,$role,$display,$bio,$website,$avatar,$created,$updatedAt,$id));$updatedCount++;}
