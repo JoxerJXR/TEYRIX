@@ -242,3 +242,16 @@ body:has(.teyrix-radio-player:not([hidden])){padding-bottom:94px}
 
 .radio-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px;padding-bottom:12px;border-bottom:1px solid #ffffff22;color:#aeb2b9;font:600 12px Oswald,sans-serif;letter-spacing:1.6px}
 .radio-catalog-head b{color:#ff6268;font-size:13px}
+
+/* Summary-first content cards */
+.lesson-preview,.content-preview{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;background:#14161a;border:1px solid #34373d;color:inherit;text-decoration:none;cursor:pointer;transition:border-color .2s,transform .2s}
+.lesson-preview:hover,.content-preview:hover{border-color:#ed252d;transform:translateY(-2px)}
+.lesson-preview .lesson-cover,.content-preview .content-cover{width:100%;height:180px;object-fit:cover;background:#090a0d}
+.lesson-preview h2,.content-preview h2{margin:0}
+.lesson-excerpt,.content-excerpt{color:#b4b7bd;line-height:1.55;margin:0}
+.lesson-expanded{grid-column:1/-1}
+.content-full{padding:clamp(16px,3vw,32px)}
+.content-full .content-cover{display:block;width:min(100%,900px);max-height:520px;object-fit:contain;margin:16px auto}
+.content-full .rich-content{line-height:1.75}
+body:has(.teyrix-radio-player:not([hidden])){padding-bottom:100px}
+@media(max-width:600px){.lesson-preview .lesson-cover,.content-preview .content-cover{height:130px}}
