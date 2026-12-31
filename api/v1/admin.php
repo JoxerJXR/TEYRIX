@@ -14,8 +14,21 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')ad_out(array('error'=>'Метод не поддерживается.'),405);
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
-if($action==='user_role'){$id=isset($in['id'])?$in['id']:'';$role=isset($in['role'])?$in['role']:'user';if(!in_array($role,array('user','moderator'),true))ad_out(array('error'=>'Недопустимая роль.'),422);$found=false;foreach($users as &$u)if(isset($u['id'])&&$u['id']===$id){$u['role']=$role;$found=true;break;}unset($u);if(!$found)ad_out(array('error'=>'Пользователь не найден.'),404);if(!ad_save($dir.'/users.json',$users))ad_out(array('error'=>'Не удалось сохранить роль.'),500);}
-elseif($action==='delete_user'){$id=isset($in['id'])?$in['id']:'';$users=array_values(array_filter($users,function($u)use($id){return !isset($u['id'])||$u['id']!==$id;}));if(!ad_save($dir.'/users.json',$users))ad_out(array('error'=>'Не удалось удалить пользователя.'),500);}
+if($action==='user_role'){
+ $id=isset($in['id'])?$in['id']:'';$role=isset($in['role'])?$in['role']:'user';if(!in_array($role,array('user','moderator'),true))ad_out(array('error'=>'Недопустимая роль.'),422);
+ $found=false;foreach($users as &$u)if(isset($u['id'])&&$u['id']===$id){$u['role']=$role;$found=true;break;}unset($u);if(!$found)ad_out(array('error'=>'Пользователь не найден.'),404);
+ require_once __DIR__.'/db.php';$pdo=teyrix_db();if($pdo){try{$q=$pdo->prepare('UPDATE users SET role=? WHERE id=?');$q->execute(array($role,$id));}catch(Exception $e){error_log('TEYRIX admin role sync: '.$e->getMessage());ad_out(array('error'=>'Не удалось обновить роль в MySQL.'),500);}}
+ if(!ad_save($dir.'/users.json',$users))ad_out(array('error'=>'Не удалось сохранить роль.'),500);
+}
+elseif($action==='delete_user'){
+ $id=isset($in['id'])?$in['id']:'';$exists=false;foreach($users as $u)if(isset($u['id'])&&$u['id']===$id){$exists=true;break;}if(!$exists)ad_out(array('error'=>'Пользователь не найден.'),404);
+ $updated=array_values(array_filter($users,function($u)use($id){return !isset($u['id'])||$u['id']!==$id;}));
+ require_once __DIR__.'/db.php';$pdo=teyrix_db();if($pdo)$pdo->beginTransaction();
+ try{if($pdo){$q=$pdo->prepare('DELETE FROM users WHERE id=?');$q->execute(array($id));}
+  if(!ad_save($dir.'/users.json',$updated))throw new Exception('Не удалось сохранить список пользователей.');
+  $users=$updated;if($pdo)$pdo->commit();
+ }catch(Exception $e){if($pdo&&$pdo->inTransaction())$pdo->rollBack();error_log('TEYRIX admin delete user: '.$e->getMessage());ad_out(array('error'=>'Не удалось удалить пользователя. Проверьте базу и права на папку data.'),500);}
+}
 elseif($action==='delete_work'){$id=isset($in['id'])?$in['id']:'';$showcase['works']=array_values(array_filter(isset($showcase['works'])?$showcase['works']:array(),function($w)use($id){return !isset($w['id'])||$w['id']!==$id;}));if(!ad_save($dir.'/showcase.json',$showcase))ad_out(array('error'=>'Не удалось удалить работу.'),500);}
 elseif($action==='delete_comment'){$workId=isset($in['work_id'])?$in['work_id']:'';$index=isset($in['index'])?(int)$in['index']:-1;$found=false;foreach($showcase['works'] as &$w)if(isset($w['id'])&&$w['id']===$workId){if(isset($w['comments'][$index])){array_splice($w['comments'],$index,1);$found=true;}break;}unset($w);if(!$found)ad_out(array('error'=>'Комментарий не найден.'),404);if(!ad_save($dir.'/showcase.json',$showcase))ad_out(array('error'=>'Не удалось удалить комментарий.'),500);}
 elseif($action==='practice_comment'||$action==='practice_issue'){
