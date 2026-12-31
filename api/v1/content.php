@@ -68,9 +68,11 @@ $seedItems['game']=array(
  $demo('demo-game-04','3D Puzzle Lab','Пространственная головоломка с механизмами и переключателями.','<h2>Концепция</h2><p>Игрок взаимодействует с объектами, меняет положение платформ и ищет решение на каждом уровне.</p>'),
  $demo('demo-game-05','Raven Guard','Атмосферный приключенческий концепт в индустриальном мире.','<h2>Концепция</h2><p>Мрачный мир, заброшенные сооружения, исследование окружения и история через детали локаций.</p>')
 );
+$seedStatusPath=$dir.'/demo-seed-status.json';$seedStatus=read_json_file($seedStatusPath,array());
 foreach($seedItems as $kind=>$defaults){
- if(empty($items[$kind])){$items[$kind]=$defaults;save_json_file($files[$kind],$items[$kind]);}
+ if(empty($items[$kind])&&empty($seedStatus[$kind])){$items[$kind]=$defaults;$seedStatus[$kind]=true;save_json_file($files[$kind],$items[$kind]);}
 }
+save_json_file($seedStatusPath,$seedStatus);
 
 $admin=read_json_file($dir.'/admin.json',array());
 $type=isset($_GET['type'])?$_GET['type']:'';
