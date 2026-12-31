@@ -71,7 +71,7 @@ elseif($action==='practice_comment'||$action==='practice_issue'){
    if(!$q->rowCount()){$q=$pdo->prepare("INSERT INTO certificates(public_id,user_id,lesson_id,lesson_title,recipient_name,issued_at,issued_by_admin) VALUES(?,?,?,?,?,NOW(),1)");$q->execute(array($public,$submission['user_id'],$submission['lesson_id'],$submission['lesson_title'],$recipient));}
    $q=$pdo->prepare("UPDATE practice_submissions SET status='approved',reviewed_at=NOW(),admin_comment=NULL WHERE id=? AND status='pending'");$q->execute(array($sid));if(!$q->rowCount())throw new Exception('Заявка уже обработана.');
    $n=$pdo->prepare("INSERT INTO notifications(user_id,kind,title,body,url,created_at) VALUES(?,?,?,?,?,NOW())");$n->execute(array($submission['user_id'],'certificate','Выдан сертификат TEYRIX','Администрация проверила вашу работу и выдала сертификат по уроку «'.$submission['lesson_title'].'».','/my-certificates.php'));$pdo->commit();
-  }catch(Exception $e){$pdo->rollBack();throw $e;}
+  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('TEYRIX certificate issuance failed: '.$e->getMessage());ad_out(array('error'=>'Не удалось выдать сертификат. Проверьте структуру таблицы certificates и журнал PHP.'),500);}
  }
  $logs[]=array('action'=>$action,'target'=>'practice:'.$sid,'created_at'=>date('c'));ad_save($dir.'/admin-log.json',$logs);ad_out(array('success'=>true));
 }
