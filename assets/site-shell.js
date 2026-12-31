@@ -1,7 +1,7 @@
 (function(){
 'use strict';
-var header=document.querySelector('.topbar');if(!header)return;
-var base=[['/','Главная'],['/search.php','Поиск'],['/academy.php','Академия'],['/community.php','Сообщество'],['/downloads.php','Downloads'],['/games.php','Игры'],['/tools.php','Инструменты'],['/programs.php','Наши программы'],['/news.php','Новости'],['/articles.php','Статьи'],['/profile.php','Профиль'],['/contact.php','Написать нам'],['/messages.php','Сообщения'],['/notifications.php','Уведомления'],['/radio.php','Радио']];
+var header=document.querySelector('.topbar');var favIcon=document.querySelector('link[rel="icon"]');if(!favIcon){favIcon=document.createElement('link');favIcon.rel='icon';favIcon.type='image/svg+xml';favIcon.href='/assets/teyrix-mark.svg';document.head.appendChild(favIcon);}if(!header)return;
+var base=[['/','Главная'],['/search.php','Поиск'],['/academy.php','Академия'],['/community.php','Сообщество'],['/forum.php','Форум'],['/downloads.php','Загрузки'],['/games.php','Игры'],['/tools.php','Инструменты'],['/programs.php','Наши программы'],['/news.php','Новости'],['/articles.php','Статьи'],['/profile.php','Профиль'],['/favorites.php','Избранное'],['/contact.php','Написать нам'],['/messages.php','Сообщения'],['/notifications.php','Уведомления'],['/radio.php','Радио']];
 var path=location.pathname;
 function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function itemLink(url,label,active){return '<a class="side-link'+(active?' active':'')+'" href="'+esc(url)+'"><b>›</b><span>'+esc(label)+'</span></a>';}
@@ -23,6 +23,26 @@ function install(programs,custom){if(side)side.innerHTML=build(programs,custom);
 fetch('/api/v1/content.php?type=navigation').then(function(r){return r.json();}).then(function(d){install(d.programs||[],d.items||[]);}).catch(function(){install([],[]);});
 if(!document.querySelector('.site-explore')){var footer=document.querySelector('.footer,.page-footer');if(footer){var explore=document.createElement('section');explore.className='site-explore';explore.innerHTML='<div class="page-kicker">TEYRIX / EXPLORE</div><h2>Продолжить изучение платформы</h2><div class="site-explore-grid">'+[['/lessons.php','Уроки','Практические инструкции и обучение.'],['/tools.php','Инструменты','Полезные инструменты для работы с файлами.'],['/programs.php','Программы','Каталог программ и загрузок.'],['/community.php','Сообщество','Работы, идеи и обсуждения участников.']].map(function(x){return '<a class="site-explore-card" href="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span><i>ОТКРЫТЬ →</i></a>';}).join('')+'</div>';footer.parentNode.insertBefore(explore,footer);}}
 
+/* Favorites: one-click save for content cards and detail pages. */
+window.TEYRIXFavoriteMap=window.TEYRIXFavoriteMap||{};
+function favoriteButton(host,url,title,image){
+ if(!host||host.querySelector('.teyrix-favorite'))return;
+ var b=document.createElement('button');b.type='button';b.className='teyrix-favorite action-button secondary';
+ b.textContent=window.TEYRIXFavoriteMap[url]?'★ В избранном':'☆ В избранное';
+ if(window.TEYRIXFavoriteMap[url])b.classList.add('is-saved');
+ b.setAttribute('aria-label','Добавить в избранное');
+ b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();b.disabled=true;
+ fetch('/api/v1/platform.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'toggle_favorite',url:url,title:title,image:image||''})})
+ .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Войдите в аккаунт');return d;});})
+ .then(function(d){b.textContent=d.saved?'★ В избранном':'☆ В избранное';window.TEYRIXFavoriteMap[url]=!!d.saved;b.classList.toggle('is-saved',!!d.saved);})
+ .catch(function(err){alert(err.message);}).finally(function(){b.disabled=false;});});host.appendChild(b);
+}
+function scanFavorites(){document.querySelectorAll('.content-preview,.content-full,.course-card,.search-result,.program-row,.program-detail-main,.lesson-card,.news-card,.game-card,.article-card,.forum-topic').forEach(function(card){
+ var a=card.matches('a[href]')?card:card.querySelector('a[href]'),href=card.getAttribute('data-favorite-url')||(a?a.getAttribute('href'):location.pathname+location.search);
+ if(!href||href.indexOf('/api/')===0||href==='#')return;var title=(card.querySelector('h1,h2,h3')||{}).textContent||document.title,im=card.querySelector('img');favoriteButton(card,href,title,im?im.src:'');
+});}
+scanFavorites();fetch('/api/v1/platform.php?action=favorites',{credentials:'same-origin'}).then(function(r){if(!r.ok)return null;return r.json();}).then(function(d){if(!d||!d.items)return;var saved={};d.items.forEach(function(x){saved[x.url]=true;});window.TEYRIXFavoriteMap=saved;scanFavorites();document.querySelectorAll('.teyrix-favorite').forEach(function(b){var host=b.parentNode,a=host.matches&&host.matches('a[href]')?host:host.querySelector('a[href]'),url=host.getAttribute('data-favorite-url')||(a?a.getAttribute('href'):location.pathname+location.search);if(saved[url]){b.textContent='★ В избранном';b.classList.add('is-saved');}});}).catch(function(){});
+new MutationObserver(scanFavorites).observe(document.body,{childList:true,subtree:true});
 /* Persistent radio navigation: load internal pages without destroying the audio context. */
 function runPageScripts(doc,baseUrl){
  var scripts=Array.prototype.slice.call(doc.body.querySelectorAll('script'));
