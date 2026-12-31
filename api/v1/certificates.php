@@ -28,5 +28,5 @@ try{
  teyrix_db_json(array('items'=>$q->fetchAll()),200);
 }catch(Throwable $e){
  error_log('TEYRIX certificates list: '.$e->getMessage());
- teyrix_db_json(array('error'=>'Ошибка чтения таблицы certificates: '.$e->getMessage()),500);
+ teyrix_db_json(array('error'=>'Не удалось прочитать список сертификатов. Проверьте структуру базы данных или журнал PHP.'),500);
 }
