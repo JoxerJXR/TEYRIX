@@ -25,7 +25,7 @@ try{
  if((int)$check->fetchColumn()!==8)teyrix_db_json(array('error'=>'Структура таблицы certificates неполная. Выполните миграцию database/migrations/20261231_certificates_repair.sql и проверьте database/schema.sql.'),503);
  $q=$pdo->prepare('SELECT public_id,lesson_id,lesson_title,recipient_name,issued_at FROM certificates WHERE user_id=? AND revoked_at IS NULL AND issued_by_admin=1 ORDER BY issued_at DESC');
  $q->execute(array($me['id']));
- teyrix_db_json(array('items'=>$q->fetchAll()));
+ teyrix_db_json(array('items'=>$q->fetchAll()),200);
 }catch(Throwable $e){
  error_log('TEYRIX certificates list: '.$e->getMessage());
  teyrix_db_json(array('error'=>'Ошибка чтения таблицы certificates: '.$e->getMessage()),500);
