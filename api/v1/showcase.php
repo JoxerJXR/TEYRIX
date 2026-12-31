@@ -11,7 +11,18 @@ function sc_out($d,$c=200){http_response_code($c);echo json_encode($d,JSON_UNESC
 function sc_clean_url($u){$u=trim((string)$u);return preg_match('~^(https?://|/uploads/)[^\s<>]{1,1000}$~i',$u)?$u:'';}
 function sc_images($values){$out=array();if(is_array($values))foreach(array_slice($values,0,3) as $v){$u=sc_clean_url($v);if($u)$out[]=$u;}return $out;}
 function sc_add_months_clamped($date,$months){$year=(int)$date->format('Y');$month=(int)$date->format('n')+(int)$months;$year+=(int)floor(($month-1)/12);$month=(($month-1)%12)+1;$day=(int)$date->format('j');$last=(int)date('t',strtotime(sprintf('%04d-%02d-01',$year,$month)));$day=min($day,$last);return new DateTime(sprintf('%04d-%02d-%02d %s',$year,$month,$day,$date->format('H:i:s')),$date->getTimezone());}
-$data=sc_read($file);require_once __DIR__.'/db.php';$platformDb=teyrix_db();$visitor=empty($_SESSION['teyrix_user']['id'])?'guest:'.session_id():'user:'.$_SESSION['teyrix_user']['id'];
+$data=sc_read($file);
+if(!is_file($file)&&empty($data['works'])){
+ $data['works']=array(
+  array('id'=>'demo-work-01','lesson_id'=>'demo-lesson-01','author'=>'Команда TEYRIX','title'=>'Первая афиша на слоях','body'=>'Демонстрационная работа: фон, заголовок и изображение размещены на отдельных слоях. В дальнейшем здесь появятся реальные проекты участников.','images'=>array(),'created_at'=>date('c',time()-3600*24*4),'likes'=>array(),'comments'=>array()),
+  array('id'=>'demo-work-02','lesson_id'=>'demo-lesson-02','author'=>'Команда TEYRIX','title'=>'Модель настольной лампы','body'=>'Учебный пример сборки простого объекта из примитивов с аккуратными пропорциями и понятными именами объектов.','images'=>array(),'created_at'=>date('c',time()-3600*24*3),'likes'=>array(),'comments'=>array()),
+  array('id'=>'demo-work-03','lesson_id'=>'demo-lesson-03','author'=>'Команда TEYRIX','title'=>'Анимированный заголовок','body'=>'Пример короткой текстовой анимации с плавным появлением и перемещением по композиции.','images'=>array(),'created_at'=>date('c',time()-3600*24*2),'likes'=>array(),'comments'=>array()),
+  array('id'=>'demo-work-04','lesson_id'=>'demo-lesson-04','author'=>'Команда TEYRIX','title'=>'Небольшой монтаж','body'=>'Демонстрация последовательности из нескольких кадров, музыкальной дорожки и титра.','images'=>array(),'created_at'=>date('c',time()-3600*24),'likes'=>array(),'comments'=>array()),
+  array('id'=>'demo-work-05','lesson_id'=>'demo-lesson-05','author'=>'Команда TEYRIX','title'=>'Предметный 3D-рендер','body'=>'Пример сцены с материалом, плоскостью, мягким источником света и камерой.','images'=>array(),'created_at'=>date('c'),'likes'=>array(),'comments'=>array())
+ );
+ sc_save($file,$data);
+}
+require_once __DIR__.'/db.php';$platformDb=teyrix_db();$visitor=empty($_SESSION['teyrix_user']['id'])?'guest:'.session_id():'user:'.$_SESSION['teyrix_user']['id'];
 if($_SERVER['REQUEST_METHOD']==='GET'){
  if(isset($_GET['feed'])&&$_GET['feed']==='1'){$feed=$data['works'];usort($feed,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});$feed=array_slice($feed,0,40);foreach($feed as &$w){$w['likes_count']=isset($w['likes'])?count($w['likes']):0;$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];}unset($w);sc_out(array('works'=>$feed));}
  $lesson=isset($_GET['lesson'])?preg_replace('/[^a-zA-Z0-9_-]/','',$_GET['lesson']):'';
