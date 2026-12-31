@@ -8,6 +8,7 @@ fetch('/api/v1/content.php?type='+encodeURIComponent(type)+(id?'&id='+encodeURIC
  var items=d.items||[];root.innerHTML='';
  if(!items.length){root.appendChild(el('article','panel','Материалы пока не опубликованы.'));return;}
  if(id){
+  if(!items.length){location.replace('/404.php');return;}
   var x=items[0],back=link(location.pathname,'← НАЗАД КО ВСЕМ МАТЕРИАЛАМ','page-back');root.appendChild(back);
   var full=el('article','panel content-full');if(x.date)full.appendChild(el('small','admin-note',x.date));full.appendChild(el('h2','',x.title));
   if(x.image){var im=el('img','content-cover');im.src=x.image;im.alt=x.title;full.appendChild(im);}
