@@ -18,6 +18,60 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
 }
 if($_SERVER['REQUEST_METHOD']!=='POST')ua_out(array('error'=>'Метод не поддерживается.'),405);
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
+
+if($action==='resend_verification'){
+ if(!teyrix_rate_allow('resend-verification-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),3,3600))ua_out(array('error'=>'Слишком много запросов. Попробуйте позже.'),429);
+ $email=strtolower(trim(isset($in['email'])?$in['email']:''));if(!filter_var($email,FILTER_VALIDATE_EMAIL))ua_out(array('error'=>'Укажите корректную электронную почту.'),422);
+ $target=null;foreach($users as $candidate)if(strtolower($candidate['email'])===$email){$target=$candidate;break;}
+ if(!$target||!isset($target['email_verified'])||(int)$target['email_verified']!==0)ua_out(array('success'=>true,'message'=>'Если для этого адреса есть неподтверждённый аккаунт, письмо отправлено. Проверьте входящие и папку «Спам».'));
+ $pdo=teyrix_db();if(!$pdo)ua_out(array('error'=>'Сервис временно недоступен. Попробуйте позже.'),503);
+ $token=bin2hex(random_bytes(32));$hash=hash('sha256',$token);$expires=date('Y-m-d H:i:s',time()+86400);
+ try{$q=$pdo->prepare('UPDATE users SET email_verification_token=?,email_verification_expires=? WHERE id=? AND email_verified=0');$q->execute(array($hash,$expires,$target['id']));}catch(Exception $e){error_log('TEYRIX resend verification: '.$e->getMessage());ua_out(array('error'=>'Не удалось подготовить письмо. Проверьте миграцию базы данных.'),500);}
+ $url='https://teyrix.ru/verify-email.php?token='.rawurlencode($token);$name=htmlspecialchars($target['username'],ENT_QUOTES,'UTF-8');$safe=htmlspecialchars($url,ENT_QUOTES,'UTF-8');
+ $html='<div style="background:#090a0d;color:#f4f4f4;padding:32px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;border:1px solid #ed252d;padding:28px"><h1 style="color:#ed252d">TEYRIX.RU</h1><h2>Подтверждение электронной почты</h2><p>Здравствуйте, '.$name.'!</p><p>Запрошена повторная отправка ссылки подтверждения.</p><p><a href="'.$safe.'" style="display:inline-block;background:#ed252d;color:#fff;padding:14px 22px;text-decoration:none">ПОДТВЕРДИТЬ ПОЧТУ</a></p><p>Ссылка действует 24 часа.</p></div></div>';
+ $plain="Здравствуйте, ".$target['username']."!\n\nПодтвердите адрес электронной почты: ".$url."\n\nСсылка действует 24 часа.";
+ if(!teyrix_send_mail($email,'Повторное подтверждение TEYRIX',$html,$plain))ua_out(array('error'=>'Не удалось отправить письмо. Проверьте SMTP-настройки TEYRIX.'),503);
+ ua_out(array('success'=>true,'message'=>'Письмо отправлено. Проверьте входящие и папку «Спам».'));
+}
+if($action==='forgot_password'){
+ if(!teyrix_rate_allow('forgot-password-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),3,3600))ua_out(array('error'=>'Слишком много запросов. Попробуйте позже.'),429);
+ $email=strtolower(trim(isset($in['email'])?$in['email']:''));if(!filter_var($email,FILTER_VALIDATE_EMAIL))ua_out(array('error'=>'Укажите корректную электронную почту.'),422);
+ $target=null;foreach($users as $candidate)if(strtolower($candidate['email'])===$email&&(!isset($candidate['email_verified'])||(int)$candidate['email_verified']===1)){$target=$candidate;break;}
+ if($target){
+  $pdo=teyrix_db();
+  if($pdo){try{
+   $q=$pdo->prepare('SELECT id FROM users WHERE id=? AND email_verified=1 LIMIT 1');$q->execute(array($target['id']));
+   if($q->fetch()){
+    $token=bin2hex(random_bytes(32));$hash=hash('sha256',$token);$url='https://teyrix.ru/reset-password.php?token='.rawurlencode($token);
+    $pdo->beginTransaction();$q=$pdo->prepare('UPDATE password_resets SET used_at=NOW() WHERE user_id=? AND used_at IS NULL');$q->execute(array($target['id']));
+    $q=$pdo->prepare('INSERT INTO password_resets(user_id,token_hash,expires_at,created_at) VALUES(?,?,DATE_ADD(NOW(),INTERVAL 1 HOUR),NOW())');$q->execute(array($target['id'],$hash));$pdo->commit();
+    $safeName=htmlspecialchars($target['username'],ENT_QUOTES,'UTF-8');$safeUrl=htmlspecialchars($url,ENT_QUOTES,'UTF-8');
+    $html='<div style="background:#090a0d;color:#f4f4f4;padding:32px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;border:1px solid #ed252d;padding:28px"><h1 style="color:#ed252d">TEYRIX.RU</h1><h2>Восстановление пароля</h2><p>Здравствуйте, '.$safeName.'!</p><p>Для смены пароля откройте ссылку ниже. Она действует один час.</p><p><a href="'.$safeUrl.'" style="display:inline-block;background:#ed252d;color:#fff;padding:14px 22px;text-decoration:none">СБРОСИТЬ ПАРОЛЬ</a></p><p>Если вы не запрашивали восстановление, просто проигнорируйте письмо.</p></div></div>';
+    $plain="Здравствуйте, ".$target['username']."!\n\nДля сброса пароля откройте ссылку (действует один час): ".$url."\n\nЕсли вы не запрашивали восстановление, проигнорируйте письмо.";
+    if(!teyrix_send_mail($email,'Восстановление пароля TEYRIX',$html,$plain)){$q=$pdo->prepare('UPDATE password_resets SET used_at=NOW() WHERE token_hash=?');$q->execute(array($hash));error_log('TEYRIX password reset mail failed');}
+   }
+  }catch(Exception $e){if($pdo->inTransaction())$pdo->rollBack();error_log('TEYRIX forgot password: '.$e->getMessage());}
+  }
+ }
+ ua_out(array('success'=>true,'message'=>'Если подтверждённый аккаунт с таким адресом существует, мы отправили письмо со ссылкой для восстановления. Проверьте входящие и папку «Спам».'));
+}
+if($action==='reset_password'){
+ $token=isset($in['token'])?strtolower(trim($in['token'])):'';$password=isset($in['password'])?(string)$in['password']:'';
+ if(!preg_match('/^[a-f0-9]{64}$/',$token))ua_out(array('error'=>'Ссылка восстановления недействительна.'),422);
+ if(strlen($password)<8)ua_out(array('error'=>'Новый пароль должен содержать минимум 8 символов.'),422);
+ $pdo=teyrix_db();if(!$pdo)ua_out(array('error'=>'Сервис временно недоступен.'),503);
+ try{
+  $pdo->beginTransaction();$q=$pdo->prepare('SELECT user_id FROM password_resets WHERE token_hash=? AND used_at IS NULL AND expires_at>=NOW() LIMIT 1 FOR UPDATE');$q->execute(array(hash('sha256',$token)));$reset=$q->fetch();
+  if(!$reset){$pdo->rollBack();ua_out(array('error'=>'Ссылка восстановления истекла или уже использована. Запросите новую.'),410);}
+  $uid=$reset['user_id'];$newHash=password_hash($password,PASSWORD_DEFAULT);$found=false;
+  foreach($users as &$candidate)if($candidate['id']===$uid){$candidate['password_hash']=$newHash;$found=true;break;}unset($candidate);
+  if(!$found){$pdo->rollBack();ua_out(array('error'=>'Аккаунт не найден. Обратитесь в поддержку TEYRIX.'),404);}
+  $q=$pdo->prepare('UPDATE users SET password_hash=?,updated_at=NOW() WHERE id=?');$q->execute(array($newHash,$uid));
+  if(!ua_save($file,$users)){$pdo->rollBack();ua_out(array('error'=>'Не удалось сохранить новый пароль. Попробуйте позже.'),500);}
+  $q=$pdo->prepare('UPDATE password_resets SET used_at=NOW() WHERE user_id=? AND used_at IS NULL');$q->execute(array($uid));$pdo->commit();
+  ua_out(array('success'=>true,'message'=>'Пароль изменён. Теперь войдите в аккаунт с новым паролем.'));
+ }catch(Exception $e){if($pdo->inTransaction())$pdo->rollBack();error_log('TEYRIX reset password: '.$e->getMessage());ua_out(array('error'=>'Не удалось изменить пароль. Запросите новую ссылку.'),500);}
+}
 if($action==='register'){if(!teyrix_rate_allow('register-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),5,3600))ua_out(array('error'=>'Слишком много регистраций. Попробуйте позже.'),429);
  $username=trim(strip_tags(isset($in['username'])?$in['username']:''));$email=strtolower(trim(isset($in['email'])?$in['email']:''));$password=isset($in['password'])?(string)$in['password']:'';
  if(strlen($username)<3||strlen($username)>32||!preg_match('/^[a-zA-Zа-яА-ЯёЁ0-9_.-]+$/u',$username))ua_out(array('error'=>'Логин: от 3 до 32 символов, буквы, цифры, точка, дефис или подчёркивание.'),422);
