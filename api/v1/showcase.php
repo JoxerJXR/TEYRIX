@@ -20,9 +20,16 @@ if($_SERVER['REQUEST_METHOD']==='GET'){
  foreach($works as &$w){$w['likes']=isset($w['likes'])?$w['likes']:array();$w['comments']=isset($w['comments'])?$w['comments']:array();$w['liked']=in_array($visitor,$w['likes'],true);$w['own']=!empty($_SESSION['teyrix_user']['id'])&&isset($w['owner_user'])&&$w['owner_user']===$_SESSION['teyrix_user']['id'];$w['likes_count']=count($w['likes']);}unset($w);
  $now=new DateTime('now');$lessonDate=null;$lessonPath=dirname(__DIR__,2).'/data/lessons.json';
  if(is_file($lessonPath)){$ls=json_decode(file_get_contents($lessonPath),true);if(is_array($ls))foreach($ls as $l)if(isset($l['id'])&&$l['id']===$lesson){$lessonDate=new DateTime(isset($l['created_at'])?$l['created_at']:'now');break;}}
- $frozen=isset($data['frozen'][$lesson])?$data['frozen'][$lesson]:null;
- if($lessonDate){$freezeDate=sc_add_months_clamped($lessonDate,3);if($now>=$freezeDate&&!$frozen){$byLikes=$works;$byComments=$works;usort($byLikes,function($a,$b){return count($b['likes'])-count($a['likes']);});usort($byComments,function($a,$b){return count($b['comments'])-count($a['comments']);});$frozen=array('likes'=>isset($byLikes[0])?array('id'=>$byLikes[0]['id'],'title'=>$byLikes[0]['title'],'author'=>$byLikes[0]['author']):null,'comments'=>isset($byComments[0])?array('id'=>$byComments[0]['id'],'title'=>$byComments[0]['title'],'author'=>$byComments[0]['author']):null,'frozen_at'=>$now->format(DateTime::ATOM));$data['frozen'][$lesson]=$frozen;sc_save($file,$data);}}
  $weekKey=date('o-\\WW');$weekly=isset($data['weekly'][$lesson])?$data['weekly'][$lesson]:array('week'=>$weekKey,'likes'=>array(),'comments'=>array(),'leaders'=>null);
+ $frozen=isset($data['frozen'][$lesson])?$data['frozen'][$lesson]:null;
+ if($lessonDate){$freezeDate=sc_add_months_clamped($lessonDate,3);if($now>=$freezeDate&&!$frozen){
+  $lastLikes=sc_week_leader($works,isset($weekly['likes'])?$weekly['likes']:array(),'likes');
+  $lastComments=sc_week_leader($works,isset($weekly['comments'])?$weekly['comments']:array(),'comments');
+  if(!$lastLikes&&isset($weekly['leaders']['likes']))$lastLikes=$weekly['leaders']['likes'];
+  if(!$lastComments&&isset($weekly['leaders']['comments']))$lastComments=$weekly['leaders']['comments'];
+  $frozen=array('likes'=>$lastLikes,'comments'=>$lastComments,'frozen_at'=>$now->format(DateTime::ATOM),'final_week'=>isset($weekly['week'])?$weekly['week']:$weekKey);
+  $data['frozen'][$lesson]=$frozen;$weekly['leaders']=array('likes'=>$lastLikes,'comments'=>$lastComments,'week'=>isset($weekly['week'])?$weekly['week']:$weekKey);$data['weekly'][$lesson]=$weekly;sc_save($file,$data);
+ }}
  if(!$frozen&&$weekly['week']!==$weekKey){$weekly['leaders']=array('likes'=>sc_week_leader($works,$weekly['likes'],'likes'),'comments'=>sc_week_leader($works,$weekly['comments'],'comments'),'week'=>$weekly['week']);$weekly=array('week'=>$weekKey,'likes'=>array(),'comments'=>array(),'leaders'=>$weekly['leaders']);$data['weekly'][$lesson]=$weekly;sc_save($file,$data);}
  sc_out(array('works'=>$works,'frozen'=>$frozen,'weekly_leaders'=>isset($weekly['leaders'])?$weekly['leaders']:null,'closed'=>!!$frozen));
 }
