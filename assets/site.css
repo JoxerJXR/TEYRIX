@@ -204,3 +204,38 @@ img,video,iframe{max-width:100%}.internal-layout{min-width:0}.internal-layout>ma
 @media(max-width:700px){.cards,.lesson-directions,.program-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.program-row>a{grid-template-columns:1fr}.program-row img{width:100%;height:110px}.radio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teyrix-radio-player{gap:7px;padding:8px}.teyrix-radio-player input{width:65px}.teyrix-radio-player button{padding:8px}.teyrix-radio-player .radio-now{max-width:35vw}.tools-grid.tools-grid-expanded{grid-template-columns:1fr}}
 @media(max-width:390px){.radio-grid{grid-template-columns:1fr}.teyrix-radio-player small{display:none}}
 body{padding-bottom:0}
+
+/* Radio Record inspired station tiles and persistent compact player */
+.radio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:26px 0}
+.radio-tile{min-width:0;overflow:hidden;position:relative;background:#17191d;border:1px solid #35383e;display:flex;flex-direction:column;transition:border-color .2s,transform .2s;box-shadow:0 8px 22px #0005}
+.radio-tile:hover{border-color:#ed252d;transform:translateY(-3px)}
+.radio-tile-art{height:128px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 50%,#5b151b 0,#211216 40%,#101114 100%)}
+.radio-tile-art:before,.radio-tile-art:after{content:"";position:absolute;border:1px solid #ed252d55;border-radius:50%;width:180px;height:180px;box-shadow:0 0 0 16px #ed252d0c,0 0 0 34px #ed252d0a}
+.radio-tile-art:after{width:112px;height:112px;border-color:#ffffff30;box-shadow:0 0 24px #ed252d55}
+.radio-tile-art span{position:relative;z-index:1;font:900 24px Oswald,sans-serif;letter-spacing:4px;color:#fff;text-shadow:0 0 14px #ed252d}
+.radio-tile-art small{position:absolute;z-index:1;right:9px;top:8px;color:#ffffff9a;font:10px Oswald,sans-serif;letter-spacing:1px}
+.radio-tile-info{display:flex;flex-direction:column;gap:6px;padding:13px 14px 8px;min-height:84px}
+.radio-tile-info strong{font:600 17px Oswald,sans-serif;color:#f5f5f5}
+.radio-tile-info small{color:#92969d;font-size:11px;line-height:1.45}
+.radio-tile-play{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 12px 12px;padding:10px;background:#24262b;border:1px solid #4a4d54;color:#fff;cursor:pointer;font:600 11px Oswald,sans-serif;letter-spacing:1px}
+.radio-tile-play span{color:#ff555b}
+.radio-tile-play.is-playing{background:#67151b;border-color:#ed252d}
+.radio-tile-play.is-playing span{color:#fff}
+.teyrix-radio-player{position:fixed;left:0;right:0;bottom:0;z-index:9999;min-height:82px;display:flex;align-items:center;gap:16px;padding:10px clamp(14px,3vw,42px);background:linear-gradient(90deg,#090a0d 0%,#15171b 48%,#090a0d 100%);border-top:1px solid #34363b;box-shadow:0 -10px 35px #000b}
+.teyrix-radio-player[hidden]{display:none}
+.radio-brand-mark{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;background:linear-gradient(145deg,#ed252d,#68131a);color:white;font:900 28px Oswald,sans-serif;box-shadow:0 0 18px #ed252d55}
+.radio-now{min-width:0;flex:1}
+.radio-now strong{display:block;color:#fff;font:600 15px Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-now small{display:block;color:#9da1a8;font:10px Oswald,sans-serif;margin-top:5px}
+.radio-controls{display:flex;align-items:center;gap:8px}
+.teyrix-radio-player button{width:38px;height:38px;display:grid;place-items:center;background:#202227;border:1px solid #44474e;color:#eee;cursor:pointer;font-size:15px}
+.teyrix-radio-player button:hover{border-color:#ed252d;color:#fff}
+.teyrix-radio-player .radio-main-toggle{width:44px;height:44px;border-radius:50%;background:#ed252d;border-color:#ed252d;color:#fff;font-size:18px}
+.teyrix-radio-player .radio-mute{font-size:18px}
+.teyrix-radio-player .radio-volume{display:flex;align-items:center}
+.teyrix-radio-player input{width:92px;accent-color:#ed252d}
+.teyrix-radio-player .radio-stop{font-size:25px;background:transparent;border-color:transparent;color:#aaa}
+body:has(.teyrix-radio-player:not([hidden])){padding-bottom:94px}
+@media(max-width:850px){.radio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.radio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.radio-tile-art{height:100px}.radio-tile-info{padding:10px;min-height:80px}.radio-tile-info strong{font-size:15px}.radio-tile-play{margin:0 8px 8px;padding:9px}.teyrix-radio-player{min-height:68px;gap:7px;padding:7px 9px}.radio-brand-mark{width:36px;height:36px;flex-basis:36px;font-size:21px}.radio-now{max-width:31vw}.radio-now strong{font-size:12px}.radio-now small{font-size:9px}.radio-controls{gap:3px}.teyrix-radio-player button{width:31px;height:34px;font-size:13px}.teyrix-radio-player .radio-main-toggle{width:37px;height:37px}.teyrix-radio-player input{width:48px}.teyrix-radio-player .radio-stop{width:28px;font-size:21px}}
+@media(max-width:360px){.teyrix-radio-player .radio-volume{display:none}.radio-now{max-width:28vw}}
