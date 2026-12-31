@@ -27,7 +27,7 @@ function render(items){
  root.innerHTML='';
  if(!items.length){if(lessonId){root.textContent='Урок не найден или ещё не опубликован.';return;}root.innerHTML='<article class="panel demo-placeholder"><img class="demo-image" src="https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png" alt="Пример урока"><h2>Пример урока</h2><p>Здесь будет краткое описание урока. Нажми «Открыть полный урок», чтобы перейти на отдельную страницу.</p></article>';return;}
  items.forEach(function(x){
-  var card=el('article','lesson-card panel lesson-preview');
+  var card=el('article','lesson-card panel lesson-preview');card.setAttribute('data-favorite-url','/lesson.php?id='+encodeURIComponent(x.id));
   var im=el('img','lesson-cover');im.src=x.image||'https://raw.githubusercontent.com/JoxerJXR/JXR_Virtual-world1/main/logo_teyrix.png';im.alt=x.title;card.appendChild(im);
   card.appendChild(el('h2','',x.title));
   var plain=document.createElement('div');plain.innerHTML=x.excerpt||x.body||'';var summary=(plain.textContent||plain.innerText||'').replace(/\s+/g,' ').trim();
@@ -41,9 +41,7 @@ function render(items){
    var rating=el('div','content-rating');rating.setAttribute('data-rating-kind','lesson');rating.setAttribute('data-rating-id',x.id);card.appendChild(rating);
    var complete=el('button','action-button complete-lesson',completed[x.id]?'УРОК ПРОЙДЕН ✓':'ОТМЕТИТЬ КАК ПРОЙДЕННЫЙ');complete.type='button';complete.addEventListener('click',function(){if(!logged){alert('Войди или зарегистрируйся, чтобы сохранять прогресс.');location.href='/profile.php';return;}complete.disabled=true;fetch('/api/v1/learning.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'complete',lesson_id:x.id})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Ошибка');return d;});}).then(function(){completed[x.id]=true;complete.textContent='УРОК ПРОЙДЕН ✓';complete.disabled=false;practiceBlock(x,card);}).catch(function(e){alert(e.message);complete.disabled=false;});});card.appendChild(complete);
    if(completed[x.id])practiceBlock(x,card);
-   card.appendChild(link('/showcase.php?lesson='+encodeURIComponent(x.id),'РАБОТЫ УЧЕНИКОВ / SHOWCASE ↗','action-button'));
-   var leaders=el('div','lesson-leaders','Загружаем рейтинг работ…');card.appendChild(leaders);
-   fetch('/api/v1/showcase.php?lesson='+encodeURIComponent(x.id)).then(function(r){return r.json();}).then(function(v){if(v.frozen){leaders.classList.add('frozen-leaders');leaders.innerHTML='<b>ПОСТОЯННЫЕ ЛИДЕРЫ SHOWCASE</b><div>♥ '+(v.frozen.likes?String(v.frozen.likes.title)+' — '+String(v.frozen.likes.author):'Пока нет победителя')+'</div><div>✎ '+(v.frozen.comments?String(v.frozen.comments.title)+' — '+String(v.frozen.comments.author):'Пока нет победителя')+'</div>';}else if(v.weekly_leaders){leaders.textContent='Лидеры прошлой недели: '+((v.weekly_leaders.likes&&v.weekly_leaders.likes.title)||'—')+' / '+((v.weekly_leaders.comments&&v.weekly_leaders.comments.title)||'—');}else leaders.textContent='Стань первым лидером TEYRIX SHOWCASE!';}).catch(function(){leaders.textContent='';});
+   
    quizBlock(x,card);startRatings();
   }
   var lessonUrl='/lesson.php?id='+encodeURIComponent(x.id);card.setAttribute('role','link');card.tabIndex=0;card.style.cursor='pointer';
