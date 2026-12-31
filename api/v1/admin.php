@@ -16,7 +16,7 @@ if($_SERVER['REQUEST_METHOD']!=='POST')ad_out(array('error'=>'Метод не п
 $in=json_decode(file_get_contents('php://input'),true);if(!is_array($in))$in=array();$action=isset($in['action'])?$in['action']:'';
 if($action==='migrate_legacy_users'){
  require_once __DIR__.'/db.php';$pdo=teyrix_db();if(!$pdo)ad_out(array('error'=>'База MySQL недоступна. Проверьте data/db-config.php.'),503);
- $inserted=0;$updated=0;$skipped=0;
+ $inserted=0;$updatedCount=0;$skipped=0;
  try{$pdo->beginTransaction();
   foreach($users as $legacy){
    $id=isset($legacy['id'])?(string)$legacy['id']:'';$username=trim(isset($legacy['username'])?(string)$legacy['username']:'');$email=strtolower(trim(isset($legacy['email'])?(string)$legacy['email']:''));
@@ -30,15 +30,15 @@ if($action==='migrate_legacy_users'){
    $display=trim(isset($legacy['display_name'])?(string)$legacy['display_name']:$username);if($display==='')$display=$username;
    $bio=isset($legacy['bio'])?(string)$legacy['bio']:'';$website=isset($legacy['website'])?(string)$legacy['website']:'';$avatar=isset($legacy['avatar'])?(string)$legacy['avatar']:'';
    $createdTs=isset($legacy['created_at'])?strtotime($legacy['created_at']):false;$created=$createdTs?date('Y-m-d H:i:s',$createdTs):date('Y-m-d H:i:s');
-   $updatedTs=isset($legacy['updated_at'])?strtotime($legacy['updated_at']):false;$updated=$updatedTs?date('Y-m-d H:i:s',$updatedTs):null;
-   if($same){$q=$pdo->prepare('UPDATE users SET username=?,email=?,password_hash=?,email_verified=?,role=?,display_name=?,bio=?,website=?,avatar=?,created_at=?,updated_at=? WHERE id=?');$q->execute(array($username,$email,$hash,$verified,$role,$display,$bio,$website,$avatar,$created,$updated,$id));$updated++;}
-   else{$q=$pdo->prepare('INSERT INTO users(id,username,email,password_hash,email_verified,role,display_name,bio,website,avatar,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute(array($id,$username,$email,$hash,$verified,$role,$display,$bio,$website,$avatar,$created,$updated));$inserted++;}
+   $updatedTs=isset($legacy['updated_at'])?strtotime($legacy['updated_at']):false;$updatedAt=$updatedTs?date('Y-m-d H:i:s',$updatedTs):null;
+   if($same){$q=$pdo->prepare('UPDATE users SET username=?,email=?,password_hash=?,email_verified=?,role=?,display_name=?,bio=?,website=?,avatar=?,created_at=?,updated_at=? WHERE id=?');$q->execute(array($username,$email,$hash,$verified,$role,$display,$bio,$website,$avatar,$created,$updatedAt,$id));$updatedCount++;}
+   else{$q=$pdo->prepare('INSERT INTO users(id,username,email,password_hash,email_verified,role,display_name,bio,website,avatar,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute(array($id,$username,$email,$hash,$verified,$role,$display,$bio,$website,$avatar,$created,$updatedAt));$inserted++;}
    $q=$pdo->prepare('INSERT IGNORE INTO user_stats(user_id,xp,level,updated_at) VALUES(?,0,1,NOW())');$q->execute(array($id));
   }
   $pdo->commit();
  }catch(Exception $e){if($pdo->inTransaction())$pdo->rollBack();error_log('TEYRIX legacy user migration: '.$e->getMessage());ad_out(array('error'=>'Не удалось перенести пользователей. Проверьте структуру MySQL и повторите попытку.'),500);}
- $logs[]=array('action'=>'migrate_legacy_users','target'=>'inserted='.$inserted.', updated='.$updated.', skipped='.$skipped,'created_at'=>date('c'));ad_save($dir.'/admin-log.json',$logs);
- ad_out(array('success'=>true,'inserted'=>$inserted,'updated'=>$updated,'skipped'=>$skipped,'message'=>'Перенос завершён. Пароли и идентификаторы пользователей сохранены.'));
+ $logs[]=array('action'=>'migrate_legacy_users','target'=>'inserted='.$inserted.', updated='.$updatedCount.', skipped='.$skipped,'created_at'=>date('c'));ad_save($dir.'/admin-log.json',$logs);
+ ad_out(array('success'=>true,'inserted'=>$inserted,'updated'=>$updatedCount,'skipped'=>$skipped,'message'=>'Перенос завершён. Пароли и идентификаторы пользователей сохранены.'));
 }
 if($action==='user_role'){
  $id=isset($in['id'])?$in['id']:'';$role=isset($in['role'])?$in['role']:'user';if(!in_array($role,array('user','moderator'),true))ad_out(array('error'=>'Недопустимая роль.'),422);
