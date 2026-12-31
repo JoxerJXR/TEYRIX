@@ -1,3 +1,13 @@
 /data/db-config.php
-/data/*.sql
 /data/mail-config.php
+/data/*.sql
+/data/*.json
+/data/*.log
+/uploads/*
+!/uploads/.htaccess
+!/uploads/compressed/
+!/uploads/compressed/.htaccess
+!/uploads/files/
+!/uploads/files/.htaccess
+!/uploads/practice/
+!/uploads/practice/.htaccess
