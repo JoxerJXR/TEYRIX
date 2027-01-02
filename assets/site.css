@@ -277,3 +277,8 @@ body:has(.teyrix-radio-player:not([hidden])){padding-bottom:100px}
 .radio-filter-chips button{background:#1b1c20;color:#ddd;border:1px solid #45464a;padding:8px 12px;cursor:pointer;font:11px Oswald,sans-serif}
 .radio-filter-chips button[aria-pressed=true]{background:#76151b;border-color:#ed252d;color:#fff}
 @media(max-width:600px){.radio-filters{grid-template-columns:1fr}.radio-filter-count,.radio-filter-chips{grid-column:auto}}
+
+.catalog-filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(180px,.45fr) auto;gap:10px;margin:18px 0 22px;padding:14px;background:#111317;border:1px solid #393a3d;border-radius:5px;align-items:center}
+.catalog-filters input,.catalog-filters select{width:100%;min-width:0;background:#090a0d;color:#f4f2ee;border:1px solid #555;padding:12px;font:14px Manrope,Arial,sans-serif}
+.catalog-count{color:#aaa;font:10px Oswald,sans-serif;letter-spacing:1px;white-space:nowrap}
+@media(max-width:650px){.catalog-filters{grid-template-columns:1fr}.catalog-count{white-space:normal}}
