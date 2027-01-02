@@ -73,6 +73,7 @@ document.addEventListener('click',function(e){
  var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
  var u;try{u=new URL(a.href,location.href);}catch(_){return;}
  if(u.origin!==location.origin||u.pathname.indexOf('/api/')===0||u.hash&&u.pathname===location.pathname)return;
+ if(a.classList.contains('brand')||a.closest('.brand')){e.preventDefault();location.assign('/');return;}
  if(a.getAttribute('href')==='#logout')return;
  e.preventDefault();navigatePage(u.href,true);
 });
