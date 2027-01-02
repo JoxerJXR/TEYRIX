@@ -9,7 +9,7 @@ if(strlen($id)!==32){http_response_code(404);}
 #cert-name{left:18%;top:41%;width:64%;height:7.3%;font-size:clamp(12px,2.4cqw,38px)}
 #cert-course{left:22%;top:57.5%;width:57%;height:7.2%;font-size:clamp(11px,2.2cqw,34px)}
 #cert-serial{left:10.4%;top:75.5%;width:25.2%;height:5.7%;font-size:clamp(9px,1.55cqw,24px);letter-spacing:.08em}
-#cert-date{left:66.8%;top:92.3%;width:16.5%;height:4.2%;font-size:clamp(8px,1.12cqw,17px);justify-content:flex-start;text-align:left;padding-left:4%}
+#cert-date{left:82%;top:93%;width:12.5%;height:3.3%;font-size:clamp(8px,1.05cqw,16px);justify-content:flex-start;text-align:left;padding-left:1%}
 #cert-qr{left:81.3%;top:69.5%;width:10.2%;height:16.5%;background:#fff;padding:.55%;display:flex;align-items:center;justify-content:center}
 #cert-qr canvas,#cert-qr img{display:block;width:100%!important;height:100%!important;object-fit:contain}
 .cert-actions{text-align:center;margin:24px auto}.cert-actions .action-button{margin:4px}
