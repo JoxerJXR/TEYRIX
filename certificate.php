@@ -15,22 +15,25 @@ if(strlen($id)!==32){http_response_code(404);exit('Сертификат не н�
 <style>
 :root{color-scheme:light}
 .cert-page{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
-.cert-sheet{position:relative;box-sizing:border-box;width:100%;aspect-ratio:297/210;background:#fff;color:#20242b;border:10px solid #20242b;outline:3px solid #c92332;outline-offset:-17px;padding:4.2% 5%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
-.cert-brand{font-size:clamp(14px,2.2vw,27px);font-weight:900;letter-spacing:.18em;color:#20242b}
-.cert-brand span{color:#c92332}
-.cert-rule{width:24%;height:4px;background:#c92332;margin:1.6% auto 2.2%}
-.cert-heading{font-size:clamp(25px,5vw,58px);font-weight:800;letter-spacing:.12em;margin:0 0 1.5%;color:#171a20}
-.cert-lead{font-size:clamp(10px,1.35vw,16px);letter-spacing:.16em;text-transform:uppercase;color:#626873}
-.cert-name{font-size:clamp(22px,3.8vw,46px);font-weight:700;color:#b51f2d;margin:1.8% 0 1.3%;max-width:90%;overflow-wrap:anywhere}
-.cert-copy{font-size:clamp(10px,1.35vw,16px);color:#4b515b;margin:.5% 0}
-.cert-course{font-size:clamp(15px,2.1vw,25px);font-weight:700;max-width:85%;margin:1% 0 2%;overflow-wrap:anywhere}
+.cert-sheet{position:relative;box-sizing:border-box;width:100%;aspect-ratio:297/210;background:linear-gradient(145deg,#fff 0%,#f0f0ef 100%);color:#202126;border:10px solid #17181b;outline:3px solid #ed252d;outline-offset:-17px;padding:4.2% 5%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;font-family:Manrope,Arial,Helvetica,sans-serif;box-shadow:inset 0 0 0 1px #777}
+.cert-sheet:before{content:"";position:absolute;inset:2.4%;border:1px solid #252629;pointer-events:none}
+.cert-sheet:after{content:"";position:absolute;left:0;right:0;top:0;height:13%;background:linear-gradient(100deg,#111317,#292a2e 55%,#111317);border-bottom:4px solid #ed252d;z-index:0}
+.cert-sheet>*{position:relative;z-index:1}
+.cert-brand{font:700 clamp(14px,2.2vw,27px) Oswald,Manrope,sans-serif;letter-spacing:.2em;color:#f4f2ee;position:absolute;top:3.3%;left:0;right:0}
+.cert-brand span{color:#ed252d}
+.cert-rule{width:24%;height:4px;background:linear-gradient(90deg,#8b1118,#ed252d,#ff666b);margin:2.1% auto 2.2%;box-shadow:0 0 12px #ed252d45}
+.cert-heading{font:700 clamp(25px,5vw,58px)/1.1 Oswald,Manrope,sans-serif;letter-spacing:.14em;margin:5.5% 0 1.5%;color:#17181b;text-transform:uppercase}
+.cert-lead{font:600 clamp(10px,1.25vw,15px) Oswald,Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#68696d}
+.cert-name{font:700 clamp(22px,3.8vw,46px) Manrope,Arial,sans-serif;color:#c51f2b;margin:1.8% 0 1.3%;max-width:90%;overflow-wrap:anywhere}
+.cert-copy{font-size:clamp(10px,1.3vw,16px);color:#55585e;margin:.5% 0}
+.cert-course{font:600 clamp(15px,2.1vw,25px) Oswald,Manrope,sans-serif;color:#202126;max-width:85%;margin:1% 0 2%;overflow-wrap:anywhere}
 .cert-bottom{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:3%;margin-top:auto}
-.cert-sign{border-top:1px solid #777;padding-top:7px;text-align:left;font-size:clamp(9px,1.05vw,13px);color:#424852}
+.cert-sign{border-top:2px solid #ed252d;padding-top:7px;text-align:left;font:600 clamp(9px,1.05vw,13px) Oswald,Manrope,sans-serif;letter-spacing:.04em;color:#35373c}
 .cert-sign:last-child{text-align:right}
-.cert-seal{width:clamp(48px,8vw,88px);height:clamp(48px,8vw,88px);border:3px solid #b51f2d;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b51f2d;font-weight:800;font-size:clamp(8px,1vw,12px);line-height:1.2;transform:rotate(-8deg)}
-.cert-qr{position:absolute;right:5.2%;top:6%;width:clamp(42px,7vw,76px);height:clamp(42px,7vw,76px);background:#fff;display:flex;align-items:center;justify-content:center}
+.cert-seal{width:clamp(48px,8vw,88px);height:clamp(48px,8vw,88px);border:3px solid #ed252d;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#b51f2d;font:700 clamp(8px,1vw,12px) Oswald,sans-serif;line-height:1.2;transform:rotate(-8deg);box-shadow:inset 0 0 0 3px #ed252d22}
+.cert-qr{position:absolute;right:5.2%;top:15.5%;width:clamp(42px,7vw,76px);height:clamp(42px,7vw,76px);background:#fff;border:2px solid #ed252d;padding:3px;display:flex;align-items:center;justify-content:center}
 .cert-qr img,.cert-qr canvas{width:100%!important;height:100%!important;object-fit:contain}
-.cert-number{font-size:clamp(8px,1vw,12px);color:#606671;margin-top:1%}
+.cert-number{font:600 clamp(8px,1vw,12px) Oswald,Manrope,sans-serif;letter-spacing:.08em;color:#666970;margin-top:1%;}
 .cert-actions{text-align:center;margin:22px auto 0}
 .cert-actions .action-button{margin:4px}
 #cert-status{min-height:20px}
@@ -42,7 +45,7 @@ if(strlen($id)!==32){http_response_code(404);exit('Сертификат не н�
  .topbar,.page-footer,.sidebar,.site-explore,.cert-actions{display:none!important}
  .cert-page{width:297mm!important;height:210mm!important;max-width:none!important;margin:0!important;padding:0!important}
  .cert-sheet{width:297mm!important;height:210mm!important;aspect-ratio:auto!important;margin:0!important;border-width:2.5mm!important;outline-width:.8mm!important;outline-offset:-4.3mm!important;box-sizing:border-box!important;break-inside:avoid!important;page-break-inside:avoid!important}
- .cert-brand{font-size:18pt}.cert-heading{font-size:36pt}.cert-lead,.cert-copy{font-size:10pt}.cert-name{font-size:27pt}.cert-course{font-size:16pt}.cert-number{font-size:8pt}
+ .cert-sheet:after{height:27mm!important}.cert-brand{font-size:18pt;top:6mm}.cert-heading{font-size:36pt;margin-top:18mm}.cert-lead,.cert-copy{font-size:10pt}.cert-name{font-size:27pt}.cert-course{font-size:16pt}.cert-number{font-size:8pt}.cert-sign{font-size:9pt}.cert-rule{margin-top:5mm}
  .cert-qr{width:19mm!important;height:19mm!important}
  .cert-seal{width:22mm!important;height:22mm!important;font-size:7pt}
 }
