@@ -282,3 +282,8 @@ body:has(.teyrix-radio-player:not([hidden])){padding-bottom:100px}
 .catalog-filters input,.catalog-filters select{width:100%;min-width:0;background:#090a0d;color:#f4f2ee;border:1px solid #555;padding:12px;font:14px Manrope,Arial,sans-serif}
 .catalog-count{color:#aaa;font:10px Oswald,sans-serif;letter-spacing:1px;white-space:nowrap}
 @media(max-width:650px){.catalog-filters{grid-template-columns:1fr}.catalog-count{white-space:normal}}
+
+/* Clickable home logo in persistent radio player */
+.radio-brand-mark{display:grid;place-items:center;text-decoration:none!important;cursor:pointer;flex:0 0 52px}
+.radio-brand-mark:hover{color:#fff!important;border-color:#fff!important;filter:brightness(1.15)}
+@media(max-width:600px){.radio-brand-mark{flex-basis:36px}}
