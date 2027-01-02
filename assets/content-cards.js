@@ -19,13 +19,22 @@ fetch('/api/v1/content.php?type='+encodeURIComponent(type)+(id?'&id='+encodeURIC
   if(type==='articles'||type==='news'){var rating=el('div','content-rating');rating.setAttribute('data-rating-kind',type==='articles'?'article':'news');rating.setAttribute('data-rating-id',x.id);full.appendChild(rating);var s=document.createElement('script');s.src='/assets/ratings.js';document.body.appendChild(s);}
   root.appendChild(full);return;
  }
- items.forEach(function(x){
+ var filterBar=el('section','catalog-filters');filterBar.innerHTML='<input type="search" class="catalog-search" placeholder="Поиск по материалам…" aria-label="Поиск по материалам"><select class="catalog-category" aria-label="Категория"><option value="">Все категории</option></select><small class="catalog-count"></small>';root.appendChild(filterBar);
+ var categories=Array.from(new Set(items.map(function(x){return String(x.category||x.category_name||'').trim();}).filter(Boolean))).sort();
+ var categorySelect=filterBar.querySelector('.catalog-category');categories.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;categorySelect.appendChild(o);});
+ var searchInput=filterBar.querySelector('.catalog-search'),categoryInput=categorySelect;
+ function drawCatalog(){Array.prototype.slice.call(root.querySelectorAll('.content-preview')).forEach(function(n){n.remove();});
+  var q=searchInput.value.toLowerCase().trim(),cat=categoryInput.value;
+  var visible=items.filter(function(x){var hay=[x.title,x.excerpt,x.description,x.body,x.date,x.category,x.category_name].join(' ').toLowerCase();return (!q||hay.indexOf(q)!==-1)&&(!cat||String(x.category||x.category_name||'')===cat);});
+  filterBar.querySelector('.catalog-count').textContent='НАЙДЕНО: '+visible.length+' ИЗ '+items.length;
+  visible.forEach(function(x){
   var card=el('a','panel content-preview');card.href=location.pathname+'?id='+encodeURIComponent(x.id);
   if(x.image){var im=el('img','content-cover');im.src=x.image;im.alt=x.title;card.appendChild(im);}
   if(x.date)card.appendChild(el('small','admin-note',x.date));
   card.appendChild(el('h2','',x.title));
   var summary=x.excerpt||x.description||readText(x.body);card.appendChild(el('p','content-excerpt',summary.slice(0,220)+(summary.length>220?'…':'')));
   card.appendChild(el('span','action-button secondary','ЧИТАТЬ / ОТКРЫТЬ →'));root.appendChild(card);
- });
+ });}
+ searchInput.addEventListener('input',drawCatalog);categoryInput.addEventListener('change',drawCatalog);drawCatalog();
 }).catch(function(e){root.textContent=e.message||'Не удалось загрузить материалы.';});
 })();
