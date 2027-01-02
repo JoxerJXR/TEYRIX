@@ -30,7 +30,7 @@ function render(){
   var card=document.createElement('article');card.className='radio-tile'+(saved?' is-favorite':'');
   var art=document.createElement('div');art.className='radio-tile-art';
   var logo=document.createElement('img');logo.className='radio-tile-logo';logo.alt=s.name;logo.loading='lazy';
-  var stream=(s.url.match(/\\/([^/]+?)(?:96)?\\.aacp$/)||[])[1]||'record';if(stream==='rr_main')stream='record';
+  var stream=(s.url.split('/').pop()||'record').replace('96.aacp','');if(stream==='rr_main')stream='record';
   logo.src='https://www.radiorecord.ru/upload/stations_images/'+stream+'_image600_colored_fill.png';
   logo.onerror=function(){if(this.dataset.fallback){this.style.display='none';var fallback=document.createElement('span');fallback.className='radio-tile-logo-fallback';fallback.textContent='RECORD';art.insertBefore(fallback,num);}else{this.dataset.fallback='1';this.src='https://www.radiorecord.ru/upload/stations_images/record_image600_colored_fill.png';}};
   var num=document.createElement('small');num.textContent=String(i+1).padStart(3,'0');art.appendChild(logo);art.appendChild(num);
