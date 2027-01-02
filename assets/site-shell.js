@@ -79,5 +79,5 @@ document.addEventListener('click',function(e){
 });
 window.addEventListener('popstate',function(){navigatePage(location.href,false);});
 
-var radioScript=document.createElement('script');radioScript.src='/assets/radio.js';radioScript.defer=true;document.body.appendChild(radioScript);
+var radioScript=document.createElement('script');radioScript.src='/assets/radio.js?v=20270102-2';radioScript.defer=true;document.body.appendChild(radioScript);
 })();
