@@ -213,7 +213,7 @@ body{padding-bottom:0}
 .radio-tile-art:before,.radio-tile-art:after{content:"";position:absolute;border:1px solid #ed252d55;border-radius:50%;width:180px;height:180px;box-shadow:0 0 0 16px #ed252d0c,0 0 0 34px #ed252d0a}
 .radio-tile-art:after{width:112px;height:112px;border-color:#ffffff30;box-shadow:0 0 24px #ed252d55}
 .radio-tile-art span{position:relative;z-index:1;font:900 24px Oswald,sans-serif;letter-spacing:4px;color:#fff;text-shadow:0 0 14px #ed252d}
-.radio-tile-art small{position:absolute;z-index:1;right:9px;top:8px;color:#ffffff9a;font:10px Oswald,sans-serif;letter-spacing:1px}
+.radio-tile-art small{position:absolute;z-index:1;right:9px;top:8px;color:#ffffff9a;font:10px Oswald,sans-serif;letter-spacing:1px}.radio-tile-logo{position:relative;z-index:1;width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #ffffff55;box-shadow:0 0 24px #ed252d55}.radio-tile-logo-fallback{position:relative;z-index:1;font:900 20px Oswald,sans-serif;letter-spacing:3px;color:#fff;text-shadow:0 0 14px #ed252d}.radio-tile-favorite{position:absolute;z-index:4;top:8px;left:8px;width:34px;height:34px;border:1px solid #ffffff55;border-radius:50%;background:#090a0dcc;color:#fff;font-size:21px;line-height:1;cursor:pointer}.radio-tile-favorite.is-saved{color:#ffdc62;border-color:#ffdc62;background:#3a2b0dcc}.radio-tile.is-favorite{border-color:#b78d36}
 .radio-tile-info{display:flex;flex-direction:column;gap:6px;padding:13px 14px 8px;min-height:84px}
 .radio-tile-info strong{font:600 17px Oswald,sans-serif;color:#f5f5f5}
 .radio-tile-info small{color:#92969d;font-size:11px;line-height:1.45}
