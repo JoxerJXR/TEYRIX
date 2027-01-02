@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f0f2f5"/><stop offset=".18" stop-color="#41464d"/><stop offset=".48" stop-color="#101216"/><stop offset=".72" stop-color="#777e86"/><stop offset="1" stop-color="#17191d"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff777b"/><stop offset=".35" stop-color="#ed171f"/><stop offset=".7" stop-color="#65070d"/><stop offset="1" stop-color="#ff3a42"/></linearGradient>
+ <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#26292e"/><stop offset=".45" stop-color="#08090c"/><stop offset="1" stop-color="#191b20"/></linearGradient>
+ <radialGradient id="holo"><stop stop-color="#fff5a8"/><stop offset=".3" stop-color="#37d8d2"/><stop offset=".58" stop-color="#576dff"/><stop offset=".8" stop-color="#e34db4"/><stop offset="1" stop-color="#f6d66b"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1536" height="1024" fill="#f7f7f7"/>
+<path d="M40 118 L170 72 H550 L620 45 Q768 -8 916 45 L986 72 H1366 L1496 118 V900 L1435 968 H101 L40 900Z" fill="#090a0d" stroke="url(#metal)" stroke-width="24"/>
+<path d="M52 128 L180 88 H550 L626 62 Q768 18 910 62 L986 88 H1356 L1484 128 V890 L1424 950 H112 L52 890Z" fill="none" stroke="url(#red)" stroke-width="12" filter="url(#glow)"/>
+<path d="M76 145 L190 108 H545 L630 84 Q768 40 906 84 L991 108 H1346 L1460 145 V870 L1408 926 H128 L76 870Z" fill="none" stroke="url(#metal)" stroke-width="12"/>
+<path d="M170 100 H590 L650 130 H946 L1006 100 H1366 L1410 166 H126 L170 100Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="8"/>
+<circle cx="768" cy="106" r="95" fill="url(#panel)" stroke="url(#metal)" stroke-width="15"/>
+<circle cx="768" cy="106" r="77" fill="none" stroke="url(#red)" stroke-width="8" filter="url(#glow)"/>
+<path d="M713 62 H823 L800 84 H736Z M744 84 H792 V154 L768 178 L744 154Z" fill="url(#metal)" stroke="#ed252d" stroke-width="5"/>
+<text x="220" y="156" fill="#f3f3f3" font-family="Arial,sans-serif" font-size="46" font-weight="900" letter-spacing="4">TEYRIX<tspan fill="#ed252d">.RU</tspan></text>
+<text x="1090" y="128" fill="#eee" font-family="Arial,sans-serif" font-size="19" letter-spacing="3" text-anchor="middle">ПРОГРАММИРУЕМ</text><text x="1090" y="157" fill="#eee" font-family="Arial,sans-serif" font-size="19" letter-spacing="3" text-anchor="middle">СОЗДАЁМ · РАЗВИВАЕМСЯ</text>
+<path d="M230 210 H1306 L1350 250 L1306 340 H230 L186 300Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="12"/>
+<path d="M230 218 H1306 L1335 252 L1306 329 H230 L201 295Z" fill="none" stroke="url(#red)" stroke-width="7"/>
+<text x="768" y="310" text-anchor="middle" fill="#e9ecef" font-family="Arial,sans-serif" font-size="88" font-weight="900" letter-spacing="7" stroke="#333" stroke-width="2" paint-order="stroke">СЕРТИФИКАТ</text>
+<text x="768" y="374" text-anchor="middle" fill="#17191d" font-family="Arial,sans-serif" font-size="25" font-weight="900" letter-spacing="5">ПОДТВЕРЖДАЕТ, ЧТО</text>
+<path d="M190 408 L1346 408 L1394 466 L1346 526 H190 L142 466Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="10"/>
+<path d="M190 416 L1346 416 L1380 466 L1346 518 H190 L156 466Z" fill="none" stroke="url(#red)" stroke-width="6"/>
+<circle cx="250" cy="464" r="23" fill="#f0f2f5"/><path d="M215 500 Q220 476 250 476 Q280 476 285 500Z" fill="#f0f2f5"/>
+<text x="768" y="556" text-anchor="middle" fill="#17191d" font-family="Arial,sans-serif" font-size="24" font-weight="900" stroke="#fff" stroke-width="2" paint-order="stroke">УСПЕШНО ЗАВЕРШИЛ(А) УРОК:</text>
+<path d="M245 580 L1290 580 L1332 634 L1290 690 H245 L203 634Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="10"/>
+<path d="M245 588 L1290 588 L1318 634 L1290 682 H245 L217 634Z" fill="none" stroke="url(#red)" stroke-width="6"/>
+<path d="M278 620 L335 606 L392 620 L335 640Z M292 628 V650 Q335 676 378 650 V628" fill="#e7e9ed" stroke="#777" stroke-width="3"/>
+<text x="768" y="736" text-anchor="middle" fill="#17191d" font-family="Arial,sans-serif" font-size="21" font-weight="900" stroke="#fff" stroke-width="2" paint-order="stroke">УНИКАЛЬНЫЙ НОМЕР:</text>
+<path d="M130 760 L515 760 L555 806 L515 852 H130 L90 806Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="9"/><path d="M130 767 L515 767 L543 806 L515 845 H130 L102 806Z" fill="none" stroke="url(#red)" stroke-width="5"/>
+<circle cx="768" cy="792" r="112" fill="#fdfdfd" stroke="#1b347e" stroke-width="9"/><circle cx="768" cy="792" r="91" fill="none" stroke="#1b347e" stroke-width="4"/><text x="768" y="720" text-anchor="middle" fill="#1b347e" font-size="23" font-weight="bold" letter-spacing="3">TEYRIX.RU</text><path d="M710 770 H826 L800 794 H736Z M744 794 H792 V856 L768 878 L744 856Z" fill="#1b347e"/><text x="768" y="898" text-anchor="middle" fill="#1b347e" font-size="16" font-weight="bold" letter-spacing="2">ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА</text>
+<circle cx="1070" cy="800" r="98" fill="url(#holo)" stroke="#d7d9df" stroke-width="7"/><circle cx="1070" cy="800" r="82" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7"/><text x="1070" y="812" text-anchor="middle" fill="#fff" font-size="28" font-weight="900">TEYRIX</text>
+<path d="M1250 700 H1428 L1460 736 V884 L1428 918 H1250 L1218 884 V736Z" fill="url(#panel)" stroke="url(#red)" stroke-width="10"/><path d="M1262 715 H1418 L1442 740 V878 L1418 902 H1262 L1236 878 V740Z" fill="none" stroke="url(#metal)" stroke-width="6"/>
+<path d="M130 892 L550 892 L615 962 H130 L80 925Z" fill="url(#panel)" stroke="url(#metal)" stroke-width="10"/><path d="M130 900 L545 900 L592 952 H130 L95 925Z" fill="none" stroke="url(#red)" stroke-width="5"/>
+<path d="M650 960 H1200 L1250 918 H1460 V952 L1400 990 H650Z" fill="url(#panel)" stroke="url(#red)" stroke-width="7"/>
+<text x="240" y="944" fill="#fff" font-family="cursive" font-size="48" font-style="italic">TEYRIX</text><text x="360" y="972" fill="#ddd" font-family="Arial,sans-serif" font-size="16">Администрация TEYRIX</text>
+<text x="1280" y="975" fill="#eee" font-family="Arial,sans-serif" font-size="18">▦ Дата выдачи:</text>
+</svg>
