@@ -1,201 +1,135 @@
 <?php
-session_start();
+require_once __DIR__.'/security.php';teyrix_security_bootstrap();
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
-$dir = dirname(__DIR__, 2) . '/data';
-if (!is_dir($dir)) { @mkdir($dir, 0750, true); }
-function read_json_file($path, $fallback) {
-    if (!is_file($path)) return $fallback;
-    $value = json_decode(file_get_contents($path), true);
-    return is_array($value) ? $value : $fallback;
+$dir=dirname(__DIR__,2).'/data';
+if(!is_dir($dir))@mkdir($dir,0750,true);
+function read_json_file($path,$fallback){if(!is_file($path))return $fallback;$value=json_decode(file_get_contents($path),true);return is_array($value)?$value:$fallback;}
+function save_json_file($path,$value){return file_put_contents($path,json_encode($value,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX)!==false;}
+function api_out($value,$status=200){http_response_code($status);echo json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
+function content_clean_html($html){return teyrix_clean_html($html);}
+function content_log($dir,$action,$kind,$id){$path=$dir.'/admin-log.json';$logs=is_file($path)?json_decode(file_get_contents($path),true):array();if(!is_array($logs))$logs=array();$logs[]=array('action'=>$action,'kind'=>$kind,'target'=>$id,'created_at'=>date('c'));file_put_contents($path,json_encode($logs,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES),LOCK_EX);}
+$types=array('program'=>'programs','lesson'=>'lessons','news'=>'news','course'=>'courses','download'=>'downloads','game'=>'games','article'=>'articles','page'=>'pages');
+$files=array();$items=array();
+foreach($types as $kind=>$plural){$files[$kind]=$dir.'/'.$plural.'.json';$items[$kind]=read_json_file($files[$kind],array());}
+if(!is_file($files['program'])){$items['program']=array(
+ array('id'=>'base-photoshop','slug'=>'photoshop','title'=>'Adobe Photoshop','description'=>'Редактирование изображений, фотомонтаж, графический дизайн и цифровая живопись.','body'=>'Adobe Photoshop — профессиональный редактор растровой графики.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+ array('id'=>'base-cinema4d','slug'=>'cinema4d','title'=>'Cinema 4D','description'=>'3D-моделирование, материалы, освещение, анимация и визуализация.','body'=>'Cinema 4D — программа для трёхмерной графики и motion design.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+ array('id'=>'base-aftereffects','slug'=>'aftereffects','title'=>'Adobe After Effects','description'=>'Создание визуальных эффектов, анимации и motion graphics.','body'=>'Adobe After Effects — программа для композитинга и анимационной графики.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+ array('id'=>'base-premiere','slug'=>'premiere','title'=>'Adobe Premiere Pro','description'=>'Монтаж видео, работа со звуком, цветокоррекция и экспорт.','body'=>'Adobe Premiere Pro — профессиональная программа для видеомонтажа.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
+ array('id'=>'base-blender','slug'=>'blender','title'=>'Blender','description'=>'Бесплатный пакет для 3D-моделирования, анимации и рендеринга.','body'=>'Blender — универсальный пакет для создания трёхмерной графики.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true)
+ );save_json_file($files['program'],$items['program']);}
+
+/* Editable starter catalog: created only when the corresponding dataset is empty. */
+$demo=function($id,$title,$description,$body,$extra=array()){
+ return array_merge(array('id'=>$id,'title'=>$title,'description'=>$description,'excerpt'=>$description,'body'=>$body,'created_at'=>gmdate('c'),'date'=>date('d.m.Y'),'published'=>true,'image'=>''),$extra);
+};
+$seedItems=array();
+$seedItems['news']=array(
+ $demo('demo-news-01','TEYRIX открывает учебную академию','Первые учебные направления, практические задания и личный прогресс.','<h2>Добро пожаловать в TEYRIX Academy</h2><p>На платформе собраны практические материалы по графике, 3D, монтажу и разработке. Каждый курс состоит из отдельных уроков, заданий и полезных рекомендаций.</p><h3>Что доступно</h3><ul><li>Пошаговые уроки.</li><li>Практика и отправка работ на проверку.</li><li>Личный прогресс и сертификаты.</li></ul><p>Это тестовая публикация. Её можно заменить или удалить в панели управления.</p>'),
+ $demo('demo-news-02','Запущен TEYRIX SHOWCASE','Показывай свои проекты, собирай отзывы и развивай портфолио.','<h2>Твоя работа заслуживает внимания</h2><p>В SHOWCASE можно публиковать результаты практических заданий, добавлять изображения, получать комментарии и лайки. Делись процессом, а не только финальной картинкой.</p><p>Публикации привязаны к урокам, чтобы участники могли обсуждать конкретные приёмы и решения.</p>'),
+ $demo('demo-news-03','Новые инструменты для творчества','Подборка приложений и полезных инструментов для цифрового производства.','<h2>Рабочий набор автора</h2><p>Для создания цифровых проектов пригодятся графические редакторы, 3D-пакеты, программы монтажа, редакторы кода и сервисы для организации задач.</p><p>В каталоге TEYRIX будут появляться обзоры и полезные материалы. Проверяй системные требования и лицензии перед установкой программ.</p>'),
+ $demo('demo-news-04','Обновление каталога загрузок','В разделе загрузок будут собираться материалы, шаблоны и вспомогательные файлы.','<h2>Файлы для практики</h2><p>Каталог предназначен для учебных материалов: исходников, текстур, шаблонов, пресетов и демонстрационных проектов.</p><p>Каждый материал будет сопровождаться описанием и инструкцией по использованию.</p>'),
+ $demo('demo-news-05','Планы развития TEYRIX','Платформа развивается как единая экосистема обучения, творчества и общения.','<h2>Следующие шаги</h2><p>В планах — расширение библиотеки уроков, новые инструменты, каталог программ, игровые эксперименты и улучшение профилей участников.</p><p>Следи за обновлениями и предлагай идеи через форму обратной связи.</p>')
+);
+$seedItems['course']=array(
+ $demo('demo-course-01','Основы Photoshop','Слои, выделения, маски и базовая обработка изображений.','<h2>О курсе</h2><p>Познакомься с интерфейсом Photoshop и научись уверенно работать со слоями, выделениями и масками.</p><h3>Программа</h3><ol><li>Рабочая среда и документы.</li><li>Слои и композиция.</li><li>Выделения и маски.</li><li>Цвет и коррекция.</li><li>Экспорт готовой работы.</li></ol><h3>Результат</h3><p>Ты подготовишь обработанную композицию и экспортируешь её для публикации.</p>',array('program'=>'photoshop')),
+ $demo('demo-course-02','Cinema 4D: первый объект','Начни моделировать, настраивать материалы и освещать сцену.','<h2>О курсе</h2><p>Создай первую 3D-сцену: от примитивов и точных размеров до материалов, света и финального изображения.</p><h3>Программа</h3><ol><li>Навигация и примитивы.</li><li>Редактирование геометрии.</li><li>Материалы и текстуры.</li><li>Камера и освещение.</li><li>Подготовка рендера.</li></ol><h3>Практика</h3><p>Собери небольшой предмет из простых форм и представь его в аккуратной сцене.</p>',array('program'=>'cinema4d')),
+ $demo('demo-course-03','After Effects: движение и эффекты','Анимация ключевых кадров, композиции и простые визуальные эффекты.','<h2>О курсе</h2><p>Разберись с композициями, временной шкалой, ключевыми кадрами и базовыми эффектами.</p><h3>Программа</h3><ol><li>Интерфейс и композиции.</li><li>Ключевые кадры.</li><li>Текстовая анимация.</li><li>Маски и эффекты.</li><li>Рендер видео.</li></ol><h3>Практика</h3><p>Сделай короткую заставку с анимированным заголовком.</p>',array('program'=>'aftereffects')),
+ $demo('demo-course-04','Premiere Pro: монтаж видео','Монтаж клипов, звук, переходы и экспорт ролика.','<h2>О курсе</h2><p>Освой базовый монтаж: импорт исходников, сборка последовательности, работа со звуком и экспорт.</p><h3>Программа</h3><ol><li>Создание проекта.</li><li>Монтаж на таймлайне.</li><li>Переходы и титры.</li><li>Звук и цвет.</li><li>Экспорт ролика.</li></ol><h3>Практика</h3><p>Собери короткий ролик из нескольких фрагментов с музыкой и титром.</p>',array('program'=>'premiere')),
+ $demo('demo-course-05','Blender: 3D с нуля','Моделирование, материалы, камера и рендер в бесплатном 3D-пакете.','<h2>О курсе</h2><p>Начни работу в Blender и создай первую сцену, используя стандартные инструменты моделирования.</p><h3>Программа</h3><ol><li>Интерфейс и навигация.</li><li>Объекты и редактирование.</li><li>Модификаторы.</li><li>Материалы и свет.</li><li>Камера и рендер.</li></ol><h3>Практика</h3><p>Создай стилизованный предмет и подготовь итоговый рендер.</p>',array('program'=>'blender'))
+);
+$seedItems['lesson']=array(
+ $demo('demo-lesson-01','Photoshop: знакомство со слоями','Научись создавать, переименовывать и упорядочивать слои.','<h2>Цель урока</h2><p>Слои позволяют редактировать отдельные элементы изображения независимо друг от друга.</p><h3>Порядок работы</h3><ol><li>Создай новый документ.</li><li>Добавь два изображения или цветные фигуры.</li><li>Открой панель «Слои» и переименуй каждый слой.</li><li>Измени порядок слоёв перетаскиванием.</li><li>Попробуй скрыть и заблокировать слой.</li></ol><h3>Практическое задание</h3><p>Собери простую афишу из фона, заголовка и изображения. Сохрани исходник PSD и экспортируй PNG.</p>',array('program'=>'photoshop')),
+ $demo('demo-lesson-02','Cinema 4D: первая модель','Создай простую модель из примитивов и задай ей точные размеры.','<h2>Цель урока</h2><p>Освой создание объектов и точное позиционирование в трёхмерной сцене.</p><h3>Порядок работы</h3><ol><li>Создай куб и сферу.</li><li>Измени размеры объектов в координатах.</li><li>Перемести объекты инструментом Move.</li><li>Сгруппируй их в Null.</li><li>Переименуй объекты в менеджере.</li></ol><h3>Практическое задание</h3><p>Собери простую настольную лампу из примитивов и сделай скриншот сцены.</p>',array('program'=>'cinema4d')),
+ $demo('demo-lesson-03','After Effects: ключевые кадры','Создай простую анимацию положения, масштаба и прозрачности.','<h2>Цель урока</h2><p>Ключевые кадры задают значения параметров в разные моменты времени, а программа рассчитывает промежуточные состояния.</p><h3>Порядок работы</h3><ol><li>Создай композицию 1920×1080.</li><li>Добавь текстовый слой.</li><li>Поставь ключевой кадр Position в начале.</li><li>Перейди на две секунды вперёд и перемести текст.</li><li>Добавь анимацию Opacity.</li></ol><h3>Практическое задание</h3><p>Сделай короткое появление логотипа или заголовка и экспортируй видео.</p>',array('program'=>'aftereffects')),
+ $demo('demo-lesson-04','Premiere Pro: первый монтаж','Собери последовательность из клипов и подготовь экспорт.','<h2>Цель урока</h2><p>Таймлайн — основное место сборки видео. Здесь можно обрезать клипы, менять их порядок и добавлять звук.</p><h3>Порядок работы</h3><ol><li>Создай проект и импортируй несколько файлов.</li><li>Перетащи клипы на таймлайн.</li><li>Обрежь лишние фрагменты.</li><li>Добавь музыкальную дорожку.</li><li>Проверь уровень звука и экспортируй ролик.</li></ol><h3>Практическое задание</h3><p>Смонтируй ролик продолжительностью 20–30 секунд из трёх фрагментов.</p>',array('program'=>'premiere')),
+ $demo('demo-lesson-05','Blender: материалы и свет','Назначь материал объекту и настрой простое освещение сцены.','<h2>Цель урока</h2><p>Материал определяет внешний вид поверхности, а свет помогает раскрыть форму объекта.</p><h3>Порядок работы</h3><ol><li>Создай сферу и плоскость.</li><li>Открой Material Properties и создай материал.</li><li>Настрой базовый цвет и шероховатость.</li><li>Добавь Area Light и направь его на объект.</li><li>Поставь камеру и сделай тестовый рендер.</li></ol><h3>Практическое задание</h3><p>Подготовь предметный рендер с контровым и заполняющим светом.</p>',array('program'=>'blender'))
+);
+$seedItems['article']=array(
+ $demo('demo-article-01','Как организовать рабочее пространство','Папки, имена файлов и резервные копии для творческого проекта.','<h2>Структура проекта</h2><p>Создай отдельную папку проекта и раздели исходники, рабочие файлы, экспорт и материалы.</p><h3>Пример структуры</h3><pre>Project/\\n  Sources/\\n  Textures/\\n  Working/\\n  Export/\\n  Reference/</pre><p>Используй понятные имена и версии файлов. Перед крупными изменениями сохраняй отдельную версию проекта.</p>'),
+ $demo('demo-article-02','Зачем нужны слои и маски','Разбираем неразрушающий подход к редактированию изображений.','<h2>Неразрушающее редактирование</h2><p>Слои позволяют сохранять отдельные элементы композиции, а маски управляют видимостью без удаления пикселей.</p><p>Старайся не стирать исходное изображение. Используй маски, корректирующие слои и понятные названия.</p>'),
+ $demo('demo-article-03','Основы композиции в 3D','Как распределять объекты, выбирать ракурс и управлять вниманием зрителя.','<h2>Композиция сцены</h2><p>Определи главный объект, оставь свободное пространство и проверь, куда ведут линии и контраст.</p><p>Сделай несколько вариантов камеры. Даже простая модель может выглядеть выразительно при удачном ракурсе и освещении.</p>'),
+ $demo('demo-article-04','Подготовка видео к публикации','Разрешение, частота кадров, звук и проверка итогового файла.','<h2>Перед экспортом</h2><ul><li>Проверь разрешение и соотношение сторон.</li><li>Убедись, что частота кадров совпадает с проектом.</li><li>Прослушай звук в начале и конце.</li><li>Проверь титры и безопасные поля.</li><li>Открой готовый файл после экспорта.</li></ul>'),
+ $demo('demo-article-05','Как оформить портфолио','Покажи задачу, процесс и результат вместо случайного набора картинок.','<h2>Структура проекта в портфолио</h2><p>Для каждой работы добавь короткую задачу, описание своего вклада, несколько этапов и финальный результат.</p><p>Лучше пять хорошо оформленных проектов, чем десятки изображений без контекста.</p>')
+);
+$seedItems['download']=array(
+ $demo('demo-download-01','Blender — официальный загрузчик','Страница загрузки Blender и системные требования.','<p>Официальная страница загрузки Blender. Перед установкой проверь требования к операционной системе и видеокарте.</p>',array('file_url'=>'','external_url'=>'https://www.blender.org/download/')),
+ $demo('demo-download-02','Visual Studio Code — редактор кода','Официальная страница загрузки редактора для разработки.','<p>Редактор кода с поддержкой расширений, подсветки синтаксиса и встроенного терминала.</p>',array('file_url'=>'','external_url'=>'https://code.visualstudio.com/Download')),
+ $demo('demo-download-03','GIMP — графический редактор','Официальная страница загрузки GIMP.','<p>Бесплатный редактор изображений для ретуши, композитинга и подготовки графики.</p>',array('file_url'=>'','external_url'=>'https://www.gimp.org/downloads/')),
+ $demo('demo-download-04','Inkscape — векторная графика','Официальная страница загрузки Inkscape.','<p>Инструмент для создания логотипов, схем, пиктограмм и векторных иллюстраций.</p>',array('file_url'=>'','external_url'=>'https://inkscape.org/release/')),
+ $demo('demo-download-05','Krita — цифровая живопись','Официальная страница загрузки Krita.','<p>Программа для цифрового рисования, концепт-арта и иллюстраций.</p>',array('file_url'=>'','external_url'=>'https://krita.org/en/download/'))
+);
+$seedItems['game']=array(
+ $demo('demo-game-01','TEYRIX: Neon Workshop','Концепт небольшой мастерской с неоновым освещением и интерактивными объектами.','<h2>Концепция</h2><p>Небольшая игровая сцена, в которой игрок исследует мастерскую, включает оборудование и собирает элементы проекта.</p><p>Это демонстрационная карточка будущего проекта TEYRIX.</p>'),
+ $demo('demo-game-02','Cyber Runner','Прототип аркадного забега по футуристическому городу.','<h2>Концепция</h2><p>Игрок проходит короткие уровни, избегает препятствий и собирает энергетические модули. В дальнейшем можно добавить таблицу рекордов.</p>'),
+ $demo('demo-game-03','Pixel Survival','Небольшой эксперимент с выживанием и сбором ресурсов.','<h2>Концепция</h2><p>Демонстрационный проект о сборе ресурсов, создании инструментов и исследовании компактной карты.</p>'),
+ $demo('demo-game-04','3D Puzzle Lab','Пространственная головоломка с механизмами и переключателями.','<h2>Концепция</h2><p>Игрок взаимодействует с объектами, меняет положение платформ и ищет решение на каждом уровне.</p>'),
+ $demo('demo-game-05','Raven Guard','Атмосферный приключенческий концепт в индустриальном мире.','<h2>Концепция</h2><p>Мрачный мир, заброшенные сооружения, исследование окружения и история через детали локаций.</p>')
+);
+$seedStatusPath=$dir.'/demo-seed-status.json';$seedStatus=read_json_file($seedStatusPath,array());
+foreach($seedItems as $kind=>$defaults){
+ if(empty($seedStatus[$kind])){$existing=array();foreach($items[$kind] as $entry)if(isset($entry['id']))$existing[]=(string)$entry['id'];foreach($defaults as $entry)if(!in_array((string)$entry['id'],$existing,true))$items[$kind][]=$entry;$seedStatus[$kind]=true;save_json_file($files[$kind],$items[$kind]);}
 }
-function save_json_file($path, $value) {
-    return file_put_contents($path, json_encode($value, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) !== false;
+save_json_file($seedStatusPath,$seedStatus);
+
+$admin=read_json_file($dir.'/admin.json',array());
+$type=isset($_GET['type'])?$_GET['type']:'';
+if($_SERVER['REQUEST_METHOD']==='GET'){
+ if($type==='auth')api_out(array('authenticated'=>!empty($_SESSION['teyrix_admin']),'configured'=>!empty($admin['password_hash'])));
+ if($type==='manage'){if(empty($_SESSION['teyrix_admin']))api_out(array('error'=>'Требуется вход администратора.'),401);$result=array();foreach($types as $kind=>$plural)$result[$plural]=$items[$kind];$result['navigation']=read_json_file($dir.'/navigation.json',array());api_out($result);}
+ if($type==='navigation'){ $nav=read_json_file($dir.'/navigation.json',array());$programs=array();foreach($items['program'] as $p)if(!empty($p['published']))$programs[]=array('slug'=>isset($p['slug'])?$p['slug']:'','title'=>isset($p['title'])?$p['title']:'');api_out(array('items'=>$nav,'programs'=>$programs));}
+ if($type==='page'){ $slug=isset($_GET['slug'])?preg_replace('/[^a-z0-9-]/','',strtolower($_GET['slug'])):'';$found=null;foreach($items['page'] as $p)if(!empty($p['published'])&&isset($p['slug'])&&$p['slug']===$slug){$found=$p;break;}if(!$found)api_out(array('error'=>'Страница не найдена.'),404);api_out(array('item'=>$found));}
+ if($type==='summary'){$published=array_values(array_filter($items['news'],function($n){return !empty($n['published']);}));usort($published,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});$lessonCount=count(array_filter($items['lesson'],function($l){return !empty($l['published']);}));api_out(array('lesson_count'=>$lessonCount,'latest_news'=>count($published)?$published[0]:null));}
+ $map=array('lessons'=>'lesson','news'=>'news','programs'=>'program','courses'=>'course','downloads'=>'download','games'=>'game','articles'=>'article','pages'=>'page');
+ if(isset($map[$type])){$kind=$map[$type];$slug=isset($_GET['slug'])?$_GET['slug']:'';$program=isset($_GET['program'])?$_GET['program']:'';$id=isset($_GET['id'])?$_GET['id']:'';$list=array_values(array_filter($items[$kind],function($v)use($kind,$slug,$program,$id){if(empty($v['published']))return false;if($id&&(!isset($v['id'])||$v['id']!==$id))return false;if($slug&&(!isset($v['slug'])||$v['slug']!==$slug))return false;if($program&&(!isset($v['program'])||$v['program']!==$program))return false;return true;}));usort($list,function($a,$b){return strcmp(isset($b['created_at'])?$b['created_at']:'',isset($a['created_at'])?$a['created_at']:'');});api_out(array('items'=>$list));}
+ api_out(array('error'=>'Неизвестный запрос.'),404);
 }
-function api_out($value, $status) {
-    http_response_code($status);
-    echo json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
+if($_SERVER['REQUEST_METHOD']!=='POST')api_out(array('error'=>'Метод не поддерживается.'),405);
+$input=json_decode(file_get_contents('php://input'),true);if(!is_array($input))$input=array();$action=isset($input['action'])?$input['action']:'';
+if($action==='setup'){if(!teyrix_rate_allow('admin-setup-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),3,3600))api_out(array('error'=>'Слишком много попыток настройки.'),429);if(!empty($admin['password_hash']))api_out(array('error'=>'Доступ администратора уже создан. Войдите по своему паролю.'),409);$pass=isset($input['password'])?(string)$input['password']:'';if(strlen($pass)<12)api_out(array('error'=>'Пароль должен содержать минимум 12 символов.'),422);if(!save_json_file($dir.'/admin.json',array('password_hash'=>password_hash($pass,PASSWORD_DEFAULT))))api_out(array('error'=>'Не удалось сохранить пароль. Проверьте права на папку data.'),500);session_regenerate_id(true);$_SESSION['teyrix_admin']=true;api_out(array('success'=>true));}
+if($action==='login'){if(!teyrix_rate_allow('admin-login-'.hash('sha256',isset($_SERVER['REMOTE_ADDR'])?$_SERVER['REMOTE_ADDR']:'unknown'),8,900))api_out(array('error'=>'Слишком много попыток входа. Подождите 15 минут.'),429);$pass=isset($input['password'])?(string)$input['password']:'';if(empty($admin['password_hash'])||!password_verify($pass,$admin['password_hash']))api_out(array('error'=>'Неверный пароль администратора.'),403);session_regenerate_id(true);$_SESSION['teyrix_admin']=true;api_out(array('success'=>true));}
+if($action==='logout'){unset($_SESSION['teyrix_admin']);session_regenerate_id(true);api_out(array('success'=>true));}
+if(empty($_SESSION['teyrix_admin']))api_out(array('error'=>'Требуется вход администратора.'),401);
+if($action==='navigation_save'){ $nav=isset($input['items'])&&is_array($input['items'])?$input['items']:array();$clean=array();foreach($nav as $n){if(!is_array($n))continue;$label=trim(strip_tags(isset($n['label'])?$n['label']:''));$url=trim(isset($n['url'])?$n['url']:'');$parent=trim(strip_tags(isset($n['parent'])?$n['parent']:''));if($label===''||$url===''||strlen($label)>60||!preg_match('~^(https?://|/)[^<>\"\\\\]*$~i',$url))continue;$clean[]=array('id'=>bin2hex(random_bytes(5)),'label'=>$label,'url'=>$url,'parent'=>$parent);}if(!save_json_file($dir.'/navigation.json',$clean))api_out(array('error'=>'Не удалось сохранить меню.'),500);api_out(array('success'=>true,'items'=>$clean));}
+$kind=isset($input['kind'])?$input['kind']:'';if(!isset($types[$kind]))api_out(array('error'=>'Неизвестный раздел.'),422);
+$id=isset($input['id'])?(string)$input['id']:'';
+if($action==='delete'||$action==='update'){
+ $found=false;
+ foreach($items[$kind] as $i=>$old){
+  if(isset($old['id'])&&(string)$old['id']===$id){
+   $found=true;
+   if($action==='delete'){if($kind==='page'){$nav=read_json_file($dir.'/navigation.json',array());$nav=array_values(array_filter($nav,function($n)use($old){return !isset($n['url'])||$n['url']!=='/page.php?slug='.$old['slug'];}));save_json_file($dir.'/navigation.json',$nav);}if($kind==='download'&&isset($old['file_url'])&&strpos($old['file_url'],'/uploads/files/')===0){$local=dirname(__DIR__,2).$old['file_url'];if(is_file($local))@unlink($local);}array_splice($items[$kind],$i,1);}
+   else{
+    $title=trim(isset($input['title'])?(string)$input['title']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
+    $items[$kind][$i]['title']=$title;$items[$kind][$i]['body']=content_clean_html(isset($input['body'])?$input['body']:'');$items[$kind][$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');
+    if($kind==='program'||$kind==='page'){$slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));if(!preg_match('/^[a-z0-9-]+$/',$slug))api_out(array('error'=>'Код должен содержать латинские буквы, цифры и дефис.'),422);foreach($items[$kind] as $j=>$other)if($j!==$i&&isset($other['slug'])&&$other['slug']===$slug)api_out(array('error'=>'Такой код уже используется.'),409);$items[$kind][$i]['slug']=$slug;}
+    if($kind==='lesson'){$items[$kind][$i]['program']=strtolower(trim(isset($input['program'])?(string)$input['program']:'photoshop'));$quiz=trim(isset($input['quiz'])?(string)$input['quiz']:'');if($quiz!==''&&!is_array(json_decode($quiz,true)))api_out(array('error'=>'Тест должен быть корректным JSON-массивом.'),422);$items[$kind][$i]['quiz']=$quiz;}
+    if($kind==='program')foreach(array('description','screenshots','file_url','external_url') as $field)$items[$kind][$i][$field]=trim(isset($input[$field])?(string)$input[$field]:'');
+    if($kind==='course')$items[$kind][$i]['description']=trim(isset($input['description'])?(string)$input['description']:'');
+    if($kind==='download'){$items[$kind][$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');}
+    if($kind==='game')$items[$kind][$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
+    if(in_array($kind,array('lesson','news'),true))$items[$kind][$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
+    if(in_array($kind,array('lesson','news','course','article','page'),true))$items[$kind][$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$kind][$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$kind][$i]['body']),0,180);
+   }
+   break;
+  }
+ }
+ if(!$found)api_out(array('error'=>'Материал не найден.'),404);
+ if(!save_json_file($files[$kind],$items[$kind]))api_out(array('error'=>'Не удалось сохранить изменения. Проверьте права на папку data.'),500);
+ content_log($dir,$action,$kind,$id);api_out(array('success'=>true));
 }
-$lessonsFile = $dir . '/lessons.json';
-$newsFile = $dir . '/news.json';
-$programsFile = $dir . '/programs.json';
-$usersFile = $dir . '/admin.json';
-$lessons = read_json_file($lessonsFile, array());
-$news = read_json_file($newsFile, array());
-$programs = read_json_file($programsFile, array());
-if (!is_file($programsFile)) {
-    $programs = array(
-        array('id'=>'base-photoshop','slug'=>'photoshop','title'=>'Adobe Photoshop','description'=>'Редактирование изображений, фотомонтаж, графический дизайн и цифровая живопись.','body'=>'Adobe Photoshop — профессиональный редактор растровой графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
-        array('id'=>'base-cinema4d','slug'=>'cinema4d','title'=>'Cinema 4D','description'=>'3D-моделирование, материалы, освещение, анимация и визуализация.','body'=>'Cinema 4D — программа для трёхмерной графики и motion design. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
-        array('id'=>'base-aftereffects','slug'=>'aftereffects','title'=>'Adobe After Effects','description'=>'Создание визуальных эффектов, анимации и motion graphics.','body'=>'Adobe After Effects — программа для композитинга и анимационной графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
-        array('id'=>'base-premiere','slug'=>'premiere','title'=>'Adobe Premiere Pro','description'=>'Монтаж видео, работа со звуком, цветокоррекция и экспорт.','body'=>'Adobe Premiere Pro — профессиональная программа для видеомонтажа. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true),
-        array('id'=>'base-blender','slug'=>'blender','title'=>'Blender','description'=>'Бесплатный пакет для 3D-моделирования, анимации и рендеринга.','body'=>'Blender — универсальный пакет для создания трёхмерной графики. Здесь появятся подробное описание, инструкции и скриншоты.','screenshots'=>'','file_url'=>'','external_url'=>'','image'=>'','published'=>true)
-    );
-    save_json_file($programsFile, $programs);
+if($action==='create'){
+ $title=trim(isset($input['title'])?(string)$input['title']:'');$body=content_clean_html(isset($input['body'])?$input['body']:'');if($title==='')api_out(array('error'=>'Укажите название.'),422);
+ $item=array('id'=>bin2hex(random_bytes(6)),'title'=>$title,'body'=>$body,'created_at'=>gmdate('c'),'date'=>date('d.m.Y'),'published'=>true,'image'=>trim(isset($input['image'])?(string)$input['image']:''));
+ if($kind==='program'||$kind==='page'){$slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));if(!preg_match('/^[a-z0-9-]+$/',$slug))api_out(array('error'=>'Код должен содержать латинские буквы, цифры и дефис.'),422);foreach($items[$kind] as $old)if(isset($old['slug'])&&$old['slug']===$slug)api_out(array('error'=>'Такой код уже существует.'),409);$item['slug']=$slug;if($kind==='program')$item=array_merge($item,array('description'=>trim(isset($input['description'])?(string)$input['description']:''),'screenshots'=>trim(isset($input['screenshots'])?(string)$input['screenshots']:''),'file_url'=>trim(isset($input['file_url'])?(string)$input['file_url']:''),'external_url'=>trim(isset($input['external_url'])?(string)$input['external_url']:'')));}
+ if($kind==='lesson'){$item['program']=strtolower(trim(isset($input['program'])?(string)$input['program']:'photoshop'));$item['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');$quiz=trim(isset($input['quiz'])?(string)$input['quiz']:'');if($quiz!==''&&!is_array(json_decode($quiz,true)))api_out(array('error'=>'Тест должен быть корректным JSON-массивом.'),422);$item['quiz']=$quiz;}
+ if($kind==='news')$item['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
+ if($kind==='course')$item['description']=trim(isset($input['description'])?(string)$input['description']:'');
+ if($kind==='download'){$item['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');$item['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');if(!$item['file_url']&&!$item['external_url'])api_out(array('error'=>'Добавьте файл или внешнюю ссылку.'),422);}
+ if($kind==='game')$item['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
+ if(in_array($kind,array('lesson','news','course','article','page'),true)){$item['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($body),0,180,'UTF-8'):substr(strip_tags($body),0,180);if($kind!=='course'&&$body==='')api_out(array('error'=>'Заполните текст публикации.'),422);}
+ $items[$kind][]=$item;if(!save_json_file($files[$kind],$items[$kind]))api_out(array('error'=>'Не удалось сохранить материал. Проверьте права на папку data.'),500);content_log($dir,'create',$kind,$item['id']);api_out(array('success'=>true,'item'=>$item));
 }
-$users = read_json_file($usersFile, array());
-$type = isset($_GET['type']) ? $_GET['type'] : '';
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    if ($type === 'auth') api_out(array('authenticated' => !empty($_SESSION['teyrix_admin']), 'configured' => !empty($users['password_hash'])), 200);
-    if ($type === 'manage') {
-        if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
-        api_out(array('programs' => $programs, 'lessons' => $lessons, 'news' => $news), 200);
-    }
-    if ($type === 'manage') {
-        if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
-        api_out(array('programs' => $programs, 'lessons' => $lessons, 'news' => $news), 200);
-    }
-    if ($type === 'summary') {
-        $publishedNews = array_values(array_filter($news, function($n) { return !empty($n['published']); }));
-        usort($publishedNews, function($a, $b) { return strcmp(isset($b['created_at']) ? $b['created_at'] : '', isset($a['created_at']) ? $a['created_at'] : ''); });
-        api_out(array('lesson_count' => count(array_filter($lessons, function($l) { return !empty($l['published']); })), 'latest_news' => count($publishedNews) ? $publishedNews[0] : null), 200);
-    }
-    if ($type === 'lessons') {
-        $slug = isset($_GET['program']) ? $_GET['program'] : '';
-        $items = array_values(array_filter($lessons, function($l) use ($slug) { return !empty($l['published']) && (!$slug || (isset($l['program']) ? $l['program'] : '') === $slug); }));
-        api_out(array('items' => $items), 200);
-    }
-    if ($type === 'news') {
-        $id = isset($_GET['id']) ? $_GET['id'] : '';
-        $items = array_values(array_filter($news, function($n) use ($id) { return !empty($n['published']) && (!$id || (isset($n['id']) ? $n['id'] : '') === $id); }));
-        usort($items, function($a, $b) { return strcmp(isset($b['created_at']) ? $b['created_at'] : '', isset($a['created_at']) ? $a['created_at'] : ''); });
-        api_out(array('items' => $items), 200);
-    }
-    if ($type === 'programs') {
-        $slug = isset($_GET['slug']) ? $_GET['slug'] : '';
-        $items = array_values(array_filter($programs, function($p) use ($slug) { return !empty($p['published']) && (!$slug || (isset($p['slug']) ? $p['slug'] : '') === $slug); }));
-        api_out(array('items' => $items), 200);
-    }
-    api_out(array('error' => 'Unknown request'), 404);
-}
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') api_out(array('error' => 'Method not allowed'), 405);
-$input = json_decode(file_get_contents('php://input'), true);
-if (!is_array($input)) $input = array();
-$action = isset($input['action']) ? $input['action'] : '';
-if ($action === 'setup') {
-    if (!empty($users['password_hash'])) api_out(array('error' => 'Доступ администратора уже создан. Войдите по своему паролю.'), 409);
-    $pass = isset($input['password']) ? (string)$input['password'] : '';
-    if (strlen($pass) < 12) api_out(array('error' => 'Пароль должен содержать минимум 12 символов.'), 422);
-    if (!save_json_file($usersFile, array('password_hash' => password_hash($pass, PASSWORD_DEFAULT)))) api_out(array('error' => 'Не удалось сохранить пароль. Проверьте права на папку data.'), 500);
-    session_regenerate_id(true);
-    $_SESSION['teyrix_admin'] = true;
-    api_out(array('success' => true), 200);
-}
-if ($action === 'login') {
-    $pass = isset($input['password']) ? (string)$input['password'] : '';
-    if (empty($users['password_hash']) || !password_verify($pass, $users['password_hash'])) api_out(array('error' => 'Неверный пароль администратора.'), 403);
-    session_regenerate_id(true);
-    $_SESSION['teyrix_admin'] = true;
-    api_out(array('success' => true), 200);
-}
-if ($action === 'logout') {
-    $_SESSION = array();
-    session_destroy();
-    api_out(array('success' => true), 200);
-}
-if (empty($_SESSION['teyrix_admin'])) api_out(array('error' => 'Требуется вход администратора.'), 401);
-if ($action === 'delete' || $action === 'update') {
-    $kind = isset($input['kind']) ? $input['kind'] : '';
-    $id = isset($input['id']) ? (string)$input['id'] : '';
-    $map = array('program' => array(&$programs, $programsFile), 'lesson' => array(&$lessons, $lessonsFile), 'news' => array(&$news, $newsFile));
-    if (!isset($map[$kind]) || $id === '') api_out(array('error' => 'Неизвестный материал.'), 422);
-    $items =& $map[$kind][0];
-    $found = false;
-    foreach ($items as $index => $existing) {
-        if (isset($existing['id']) && (string)$existing['id'] === $id) {
-            $found = true;
-            if ($action === 'delete') {
-                array_splice($items, $index, 1);
-            } else {
-                $title = trim(isset($input['title']) ? (string)$input['title'] : '');
-                if ($title === '') api_out(array('error' => 'Укажите название.'), 422);
-                $items[$index]['title'] = $title;
-                $items[$index]['body'] = trim(isset($input['body']) ? (string)$input['body'] : '');
-                $items[$index]['image'] = trim(isset($input['image']) ? (string)$input['image'] : '');
-                if ($kind === 'program') {
-                    $slug = strtolower(trim(isset($input['slug']) ? (string)$input['slug'] : ''));
-                    if (!preg_match('/^[a-z0-9-]+$/', $slug)) api_out(array('error' => 'Некорректный код программы.'), 422);
-                    foreach ($items as $otherIndex => $other) if ($otherIndex !== $index && isset($other['slug']) && $other['slug'] === $slug) api_out(array('error' => 'Такой код уже используется.'), 409);
-                    $items[$index]['slug'] = $slug;
-                    $items[$index]['description'] = trim(isset($input['description']) ? (string)$input['description'] : '');
-                    $items[$index]['screenshots'] = trim(isset($input['screenshots']) ? (string)$input['screenshots'] : '');
-                    $items[$index]['file_url'] = trim(isset($input['file_url']) ? (string)$input['file_url'] : '');
-                    $items[$index]['external_url'] = trim(isset($input['external_url']) ? (string)$input['external_url'] : '');
-                } else {
-                    $items[$index]['youtube'] = trim(isset($input['youtube']) ? (string)$input['youtube'] : '');
-                    if ($kind === 'lesson') $items[$index]['program'] = isset($input['program']) ? (string)$input['program'] : 'photoshop';
-                    $items[$index]['excerpt'] = function_exists('mb_substr') ? mb_substr(strip_tags($items[$index]['body']), 0, 180, 'UTF-8') : substr(strip_tags($items[$index]['body']), 0, 180);
-                }
-            }
-            break;
-        }
-    }
-    if (!$found) api_out(array('error' => 'Материал не найден.'), 404);
-    if (!save_json_file($map[$kind][1], $items)) api_out(array('error' => 'Не удалось сохранить изменения. Проверьте права на папку data.'), 500);
-    api_out(array('success' => true), 200);
-}
-if ($action === 'delete' || $action === 'update') {
-    $kind = isset($input['kind']) ? $input['kind'] : '';
-    $id = isset($input['id']) ? (string)$input['id'] : '';
-    if (!in_array($kind, array('program','lesson','news'), true) || $id === '') api_out(array('error'=>'Некорректный материал.'),422);
-    if ($kind === 'program') { $items =& $programs; $file=$programsFile; }
-    elseif ($kind === 'lesson') { $items =& $lessons; $file=$lessonsFile; }
-    else { $items =& $news; $file=$newsFile; }
-    $found=false;
-    foreach ($items as $i=>$old) {
-        if (isset($old['id']) && (string)$old['id']===$id) {
-            $found=true;
-            if ($action==='delete') array_splice($items,$i,1);
-            else {
-                $title=trim(isset($input['title'])?(string)$input['title']:'');
-                if ($title==='') api_out(array('error'=>'Укажите название.'),422);
-                $items[$i]['title']=$title;
-                $items[$i]['body']=trim(isset($input['body'])?(string)$input['body']:'');
-                $items[$i]['image']=trim(isset($input['image'])?(string)$input['image']:'');
-                if ($kind==='program') {
-                    $slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));
-                    if (!preg_match('/^[a-z0-9-]+$/',$slug)) api_out(array('error'=>'Некорректный код программы.'),422);
-                    foreach($items as $j=>$other) if($j!==$i && isset($other['slug']) && $other['slug']===$slug) api_out(array('error'=>'Этот код уже используется.'),409);
-                    $items[$i]['slug']=$slug;
-                    $items[$i]['description']=trim(isset($input['description'])?(string)$input['description']:'');
-                    $items[$i]['screenshots']=trim(isset($input['screenshots'])?(string)$input['screenshots']:'');
-                    $items[$i]['file_url']=trim(isset($input['file_url'])?(string)$input['file_url']:'');
-                    $items[$i]['external_url']=trim(isset($input['external_url'])?(string)$input['external_url']:'');
-                } else {
-                    $items[$i]['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
-                    if($kind==='lesson') $items[$i]['program']=isset($input['program'])?(string)$input['program']:'photoshop';
-                    $items[$i]['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($items[$i]['body']),0,180,'UTF-8'):substr(strip_tags($items[$i]['body']),0,180);
-                }
-            }
-            break;
-        }
-    }
-    if(!$found) api_out(array('error'=>'Материал не найден.'),404);
-    if(!save_json_file($file,$items)) api_out(array('error'=>'Не удалось сохранить данные. Проверьте права на data.'),500);
-    api_out(array('success'=>true),200);
-}
-if ($action === 'create') {
-    $kind=isset($input['kind'])?$input['kind']:'';
-    $title=trim(isset($input['title'])?(string)$input['title']:'');
-    $body=trim(isset($input['body'])?(string)$input['body']:'');
-    if($title==='') api_out(array('error'=>'Укажите название.'),422);
-    $item=array('id'=>bin2hex(random_bytes(6)),'title'=>$title,'body'=>$body,'created_at'=>gmdate('c'),'date'=>date('d.m.Y'),'published'=>true,'image'=>trim(isset($input['image'])?(string)$input['image']:''));
-    if($kind==='program'){
-        $slug=strtolower(trim(isset($input['slug'])?(string)$input['slug']:''));
-        if(!preg_match('/^[a-z0-9-]+$/',$slug)) api_out(array('error'=>'Некорректный код программы.'),422);
-        foreach($programs as $old) if(isset($old['slug']) && $old['slug']===$slug) api_out(array('error'=>'Программа уже существует. Выбери её для редактирования.'),409);
-        $item=array_merge($item,array('slug'=>$slug,'description'=>trim(isset($input['description'])?(string)$input['description']:''),'screenshots'=>trim(isset($input['screenshots'])?(string)$input['screenshots']:''),'file_url'=>trim(isset($input['file_url'])?(string)$input['file_url']:''),'external_url'=>trim(isset($input['external_url'])?(string)$input['external_url']:'')));
-        $programs[]=$item; if(!save_json_file($programsFile,$programs)) api_out(array('error'=>'Не удалось сохранить программу.'),500);
-    } elseif($kind==='lesson' || $kind==='news'){
-        if($body==='') api_out(array('error'=>'Заполните текст публикации.'),422);
-        $item['excerpt']=function_exists('mb_substr')?mb_substr(strip_tags($body),0,180,'UTF-8'):substr(strip_tags($body),0,180);
-        $item['youtube']=trim(isset($input['youtube'])?(string)$input['youtube']:'');
-        if($kind==='lesson'){$item['program']=isset($input['program'])?(string)$input['program']:'photoshop';$lessons[]=$item;$ok=save_json_file($lessonsFile,$lessons);}
-        else{$news[]=$item;$ok=save_json_file($newsFile,$news);}
-        if(!$ok) api_out(array('error'=>'Не удалось сохранить публикацию.'),500);
-    } else api_out(array('error'=>'Неизвестный тип материала.'),422);
-    api_out(array('success'=>true,'item'=>$item),200);
-}
-api_out(array('error' => 'Unknown action'), 400);
+api_out(array('error'=>'Неизвестное действие.'),400);

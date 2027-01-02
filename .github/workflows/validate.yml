@@ -1,0 +1,63 @@
+name: Validate TEYRIX
+on:
+  push:
+    branches: [main, feature/showcase-ratings]
+  pull_request:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+      - name: PHP syntax check
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: JavaScript syntax check
+        run: for f in assets/*.js; do node --check "$f"; done
+      - name: MySQL migration smoke test (MariaDB 10.11)
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE teyrix_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE teyrix_test; CREATE TABLE users (id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL PRIMARY KEY) ENGINE=InnoDB; CREATE TABLE certificates (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, public_id CHAR(32) NOT NULL UNIQUE, user_id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL, lesson_id VARCHAR(100) NOT NULL, lesson_title VARCHAR(255) NOT NULL, recipient_name VARCHAR(120) NOT NULL, issued_at DATETIME NOT NULL, revoked_at DATETIME NULL, UNIQUE KEY uq_user_lesson_cert(user_id,lesson_id), INDEX idx_cert_issued(issued_at), CONSTRAINT fk_cert_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB; CREATE TABLE user_stats (user_id VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL PRIMARY KEY,xp BIGINT UNSIGNED NOT NULL DEFAULT 0,level INT UNSIGNED NOT NULL DEFAULT 1,updated_at DATETIME NOT NULL,CONSTRAINT fk_stats_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB; CREATE TABLE achievements (id VARCHAR(64) NOT NULL PRIMARY KEY,title VARCHAR(120) NOT NULL,description VARCHAR(500) NOT NULL,icon VARCHAR(32) NOT NULL DEFAULT '🏆',xp_reward INT UNSIGNED NOT NULL DEFAULT 0,rule_key VARCHAR(64) NOT NULL,threshold INT UNSIGNED NOT NULL DEFAULT 1,active TINYINT(1) NOT NULL DEFAULT 1) ENGINE=InnoDB;"
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_certificates_repair.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_forum_favorites_achievements.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20270102_forum_topic_images.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_email_verification.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261230_manual_certificates.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_certificates_repair.sql
+          mysql -h 127.0.0.1 -uroot teyrix_test < database/migrations/20261231_password_reset.sql
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='users' AND column_name IN ('email_verified','email_verification_token','email_verification_expires')")" = "3"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='certificates' AND column_name IN ('public_id','user_id','lesson_id','lesson_title','recipient_name','issued_at','revoked_at','issued_by_admin')")" = "8"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name='practice_submissions'")" = "1"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name='password_resets'")" = "1"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='teyrix_test' AND table_name IN ('user_favorites','forum_topics','forum_posts')")" = "3"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='teyrix_test' AND table_name='forum_topics' AND column_name='images_json'")" = "1"
+          test "$(mysql -N -h 127.0.0.1 -uroot teyrix_test -e "SELECT COUNT(*) FROM achievements WHERE active=1")" = "33"
+      - name: Package deployable source archive
+        run: git archive --format=zip --output=TEYRIX-site.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEYRIX-site
+          path: TEYRIX-site.zip
+          if-no-files-found: error
+          retention-days: 14

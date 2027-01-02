@@ -1,0 +1,6 @@
+<?php
+session_start();
+$slug=isset($_GET['slug'])?preg_replace('/[^a-z0-9-]/','',strtolower($_GET['slug'])):'';
+?><!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEYRIX</title><link rel="stylesheet" href="/assets/site.css"></head><body><header class="topbar"></header><main class="subpage"><a class="page-back" href="/">← НА ГЛАВНУЮ</a><div id="custom-page"><p>Загружаем страницу…</p></div></main><footer class="page-footer">© TEYRIX.RU</footer><script>
+fetch('/api/v1/content.php?type=page&slug=<?php echo htmlspecialchars($slug,ENT_QUOTES,'UTF-8'); ?>').then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Страница не найдена');return d;});}).then(function(d){document.title=d.item.title+' — TEYRIX';document.getElementById('custom-page').innerHTML='<div class="page-kicker">TEYRIX / PAGE</div><h1></h1><article class="panel rich-content content-full"></article>';document.querySelector('#custom-page h1').textContent=d.item.title;document.querySelector('#custom-page article').innerHTML=d.item.body||'';}).catch(function(e){document.getElementById('custom-page').innerHTML='<h1>Страница не найдена</h1><p>'+e.message+'</p>';});
+</script><script src="/assets/site-shell.js"></script></body></html>
